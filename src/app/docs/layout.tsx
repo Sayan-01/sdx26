@@ -41,7 +41,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
     <div className="min-h-screen text-zinc-300 selection:bg-indigo-500/30">
       {/* Top Navigation Bar */}
       <header className="h-16 border-b border-zinc-800/80 backdrop-blur-xl sticky top-0 z-50 flex items-center justify-between bg-zinc-950/80">
-        <div className="max-w-[1448px] mx-auto w-full flex items-center justify-between px-4 sm:px-6">
+        <div className="max-w-[1448px] mx-auto w-full flex items-center justify-between px-5 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-4 lg:gap-8">
             {/* Mobile Hamburger Menu to access Docs Sidebar */}
 
@@ -74,15 +74,6 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
 
           <div className="flex items-center gap-4">
             <Link
-              href="https://forms.gle/ttHKzCp3gVMwNt7J7"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 sm:px-4 py-2 rounded-sm  text-xs font-semibold  transition-colors shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-3"
-            >
-              <span>Give Feedback</span>
-              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-            <Link
               href="/dashboard"
               className="px-3 sm:px-4 py-2 rounded-sm bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 transition-colors shrink-0"
             >
@@ -92,7 +83,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
       </header>
-      <div className="z-50 flex items-center gap-3 px-4 py-2 sticky top-[64px] sm:hidden bg-black w-full border-b">
+      <div className="z-50 flex items-center gap-3 px-5 py-3 sticky top-[64px] sm:hidden bg-black w-full border-b">
         <div className="absolute z-10 inset-0 bg-zinc-950"></div>
         <DocsMobileSidebar />
         <p className="z-10">Menu</p>
@@ -108,6 +99,14 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
               Early Access
             </span>
             <span className="text-zinc-300 font-medium text-center sm:text-left">Help us shape SDX26! We’d love your thoughts, feature requests, or bug reports.</span>
+            <Link
+              href="https://forms.gle/ttHKzCp3gVMwNt7J7"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 sm:px-4 py-1.5 mt-1 rounded-sm  text-xs font-semibold  transition-colors shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-3"
+            >
+              <span >Give Feedback</span>
+            </Link>
           </div>
         </div>
       </section>
@@ -115,7 +114,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       <div className="max-w-[1448px] mx-auto flex">
         <DocsSidebar />
         <main className="flex-1 min-w-0">
-          <div className="ml-10 px-4 sm:px-6 py-8 sm:py-12">{children}</div>
+          <div className="md:ml-10 px-5 sm:px-6 py-8 sm:py-12">{children}</div>
         </main>
       </div>
     </div>

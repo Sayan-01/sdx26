@@ -31,7 +31,7 @@ export default function DocsMobileSidebar() {
         <button
           type="button"
           aria-label="Open documentation navigation menu"
-          className="lg:hidden z-20 inline-flex items-center justify-center p-1.5 rounded-lg border-2 text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50"
+          className="lg:hidden z-20 inline-flex items-center justify-center p-1.25 rounded-lg border-2 text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50"
         >
           <Menu className="h-4 w-4" />
         </button>
