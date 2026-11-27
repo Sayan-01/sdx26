@@ -394,22 +394,69 @@ export async function cancelChangeRequest(requestId: string, reason?: string) {
     });
     if (!existing) return { error: "Request not found" };
 
+    if (existing.status === "CANCELLED") {
+      return { error: "Request is already cancelled" };
+    }
+    if (existing.status === "APPROVED" || existing.status === "CONVERTED") {
+      return { error: "Cannot cancel an already approved request" };
+    }
+
     const session = await auth();
     const clientSession = await getClientSession();
 
-    if (!session?.user?.id && !clientSession) {
-      return { error: "Unauthorized" };
+    let isAuthorized = false;
+    let actorUserId: string | null = null;
+    let actorClientId: string | null = null;
+
+    if (session?.user?.id) {
+      const access = await getAgencyProjectAccess(session.user.id, existing.projectId);
+      if (access?.canManage) {
+        isAuthorized = true;
+        actorUserId = session.user.id;
+      }
+    } else if (clientSession) {
+      if (
+        clientSession.projectId === existing.projectId &&
+        clientSession.clientId === existing.clientId
+      ) {
+        isAuthorized = true;
+        actorClientId = clientSession.clientId;
+      }
     }
+
+    if (!isAuthorized) {
+      return { error: "Unauthorized access to change request" };
+    }
+
+    const cancelNote = reason
+      ? `${existing.agencyNote ? `${existing.agencyNote}\n` : ""}Cancelled: ${reason}`
+      : existing.agencyNote;
 
     const updated = await prisma.changeRequest.update({
       where: { id: requestId },
       data: {
         status: "CANCELLED",
-        agencyNote: reason ? `${existing.agencyNote ? `${existing.agencyNote}\n` : ""}Cancelled: ${reason}` : existing.agencyNote,
+        agencyNote: cancelNote,
+      },
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        agencyId: existing.agencyId,
+        projectId: existing.projectId,
+        actorUserId,
+        actorClientId,
+        action: `cancelled change request: "${existing.title}"`,
+        entityType: "CHANGE_REQUEST",
+        entityId: existing.id,
       },
     });
 
     revalidatePath(`/dashboard/projects/${existing.projectId}/scope`);
+    if (clientSession?.token) {
+      revalidatePath(`/portal/${clientSession.token}/scope`);
+    }
+
     return { success: true, request: updated };
   } catch (error) {
     console.error("Error cancelling change request:", error);

@@ -15,7 +15,7 @@ export default function ProjectLayout({ children, params }: { children: React.Re
   const pathname = usePathname();
   const router = useRouter();
   const { id } = React.use(params);
-  const [project, setProject] = React.useState<any>(null);
+  const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {

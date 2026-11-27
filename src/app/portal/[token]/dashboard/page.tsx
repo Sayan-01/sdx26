@@ -13,6 +13,8 @@ export default async function PortalDashboardPage({ params }: { params: Promise<
   const { token } = await params;
   const session = await getClientSession();
 
+  console.log(session);
+
   if (!session) redirect(`/portal/${token}`);
 
   const project = await prisma.project.findFirst({
