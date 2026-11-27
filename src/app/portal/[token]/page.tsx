@@ -66,7 +66,7 @@ export default function PortalEntryPage() {
         if (res.ok) {
           setState("redirecting");
           setTimeout(() => {
-            window.location.href = `/portal/${token}/dashboard`;
+            window.location.href = "/portal/dashboard";
           }, 1200);
           return;
         }
@@ -176,6 +176,14 @@ function AlreadyUsedState() {
       </div>
       <p style={styles.stateTitle}>Link already used</p>
       <p style={styles.stateDesc}>This link can only be used once. If your session expired or you&apos;re on a new device, contact your agency for a new link.</p>
+      <button
+        style={styles.retryBtn}
+        onClick={() => {
+          window.location.href = "/portal/dashboard";
+        }}
+      >
+        Go to Dashboard
+      </button>
       <ContactHint />
     </div>
   );

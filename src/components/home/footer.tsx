@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Logo from "../global/logo";
+import { Linkedin, Twitter } from "lucide-react";
 
 export default function Footer() {
   const cols = [
@@ -19,12 +20,14 @@ export default function Footer() {
         { label: "About Us", href: "/#about" },
         { label: "Blog", href: "/blog" },
         { label: "Contact", href: "/docs/contact" },
+        { label: "Security", href: "/docs/security" },
       ],
     },
     {
       title: "Resources",
       links: [
         { label: "Docs", href: "/docs" },
+        { label: "Client Security", href: "/docs/client-privacy-security" },
       ],
     },
   ];
@@ -62,8 +65,28 @@ export default function Footer() {
             ))}
           </div>
         </div>
-        <div className="mt-14 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
+        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>© 2026 SDX26 Inc. All rights reserved.</span>
+          <div className="flex items-center gap-4">
+            <Link
+              href="https://x.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="X (formerly Twitter)"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Twitter className="h-4 w-4" />
+            </Link>
+            <Link
+              href="https://linkedin.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Linkedin className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -125,7 +125,15 @@ export function DocContentRenderer({ content }: DocContentRendererProps) {
     if (line.startsWith("## ")) {
       const text = line.replace("## ", "");
       const id = text.toLowerCase().replace(/\s+/g, "-").replace(/[^\w-]/g, "");
-      elements.push(<h2 key={i} id={id} className="text-2xl font-bold text-white mt-12 mb-6 tracking-tight">{renderInline(text)}</h2>);
+      elements.push(
+        <h2
+          key={`h2-${i}`}
+          id={id}
+          className="text-2xl font-bold text-white mt-12 mb-6 tracking-tight"
+        >
+          {renderInline(text)}
+        </h2>,
+      );
     } else if (line.startsWith("### ")) {
       const text = line.replace("### ", "");
       const id = text.toLowerCase().replace(/\s+/g, "-").replace(/[^\w-]/g, "");

@@ -14,7 +14,7 @@ export async function createPortalCheckout(data: { amount: number; milestoneId: 
   try {
     const checkout = await polar.checkouts.create({
       projectName: "Project Milestone: " + data.title,
-      successUrl: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/portal/${session.token}/payments/success?milestoneId=${data.milestoneId}`,
+      successUrl: `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/portal/payments/success?milestoneId=${data.milestoneId}`,
       customerExternalId: session.clientId,
       customerEmail: session.clientEmail,
       prices: [

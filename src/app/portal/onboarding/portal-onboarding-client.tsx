@@ -26,7 +26,7 @@ interface OnboardingItem {
 
 interface PortalOnboardingClientProps {
   initialItems: OnboardingItem[];
-  token: string;
+  token?: string;
 }
 
 // Helper to recognize cloud/asset providers from URLs

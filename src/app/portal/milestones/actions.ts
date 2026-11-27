@@ -61,7 +61,7 @@ export async function createPortalMilestoneMessage(milestoneId: string, content:
       },
     });
 
-    revalidatePath(`/portal/${session.token}/milestones`);
+    revalidatePath("/portal/milestones");
     revalidatePath(`/dashboard/projects/${session.projectId}/milestones`);
     return { success: true, message };
   } catch (error) {
@@ -109,7 +109,7 @@ export async function approvePortalMilestone(milestoneId: string) {
       },
     });
 
-    revalidatePath(`/portal/${session.token}/milestones`);
+    revalidatePath("/portal/milestones");
     revalidatePath(`/dashboard/projects/${session.projectId}/milestones`);
     return { success: true, milestone: updated };
   } catch (error) {

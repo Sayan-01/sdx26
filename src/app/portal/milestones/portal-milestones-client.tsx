@@ -100,7 +100,7 @@ type ClientInfo = {
 
 type PortalMilestonesClientProps = {
   initialMilestones: Milestone[];
-  token: string;
+  token?: string;
   clientInfo?: ClientInfo;
 };
 

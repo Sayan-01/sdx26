@@ -443,6 +443,7 @@ export const DOCS_DATA: DocCategory[] = [
           If a client ever questions when an asset was shared or whether a deliverable was signed off, the Activity Feed provides an unambiguous audit trail with exact timestamps, previous states, and actor records.
         `,
       },
+      //TO DO: PAYMENT
       // {
       //   title: "Payments & Financials",
       //   slug: "agency-payments",
@@ -473,7 +474,7 @@ export const DOCS_DATA: DocCategory[] = [
           ## Bi-Directional Initiation
 
           ### Case A: Client Requests Out-of-Scope Work
-          1. **Submission**: The client submits a change request from their portal at \`/portal/[token]/scope\` (e.g., *"Add Stripe multi-currency checkout and discount code engine"*). Status: [STATUS:SUBMITTED].
+          1. **Submission**: The client submits a change request from their portal at \`/portal/scope\` (e.g., *"Add Stripe multi-currency checkout and discount code engine"*). Status: [STATUS:SUBMITTED].
           2. **Agency Review**: Agency assesses the request in \`/dashboard/projects/[id]/scope\`, flags it as \`NEW_REQUEST\` or \`IN_SCOPE\`, and defines the proposed cost (e.g., *$1,200*) and timeline impact (e.g., *+4 business days*).
           3. **Client Decision**: The proposal updates on the client portal to [STATUS:PENDING_CLIENT_APPROVAL]. The client can **Approve**, **Reject**, or **Request Revision**.
           4. **Auto-Conversion**: Upon approval, SDX26 automatically creates a new Milestone with the agreed amount and updates the request to [STATUS:CONVERTED].
@@ -546,7 +547,9 @@ export const DOCS_DATA: DocCategory[] = [
         slug: "client-portal-overview",
         description: "The professional, zero-friction portal for clients to track progress, review assets, and pay invoices.",
         content: `
-          The Client Portal is a high-fidelity, distraction-free environment tailored specifically for client stakeholders and executives.
+          The Client Portal is a private, high-fidelity environment tailored specifically for client stakeholders and executives. 
+
+          Access is strictly governed: while clients enjoy frictionless, passwordless entry, their workspace is completely private and only accessible via their unique, invitation link.
 
           ## What Clients See
           - **Project Progress Bar**: Clear percentage-complete indicator calculated from completed milestones.
@@ -555,6 +558,47 @@ export const DOCS_DATA: DocCategory[] = [
           - **Deliverable Repository**: Instant 1-click access to staging websites, Figma prototypes, and downloadable files.
           - **Scope Tab**: A clean interface to request new features or review agency pricing proposals.
           - **Payment Invoices**: Simple checkout flow to settle approved milestone payments.
+        `,
+      },
+      {
+        title: "Client Portal Privacy & Security",
+        slug: "client-privacy-security",
+        description: "How SDX26 protects client projects, prevents cross-agency data leaks, and secures milestone timelines and payments.",
+        content: `
+          As an agency, the confidentiality of your client relationships, project scopes, and financial agreements is your highest priority. 
+
+          In SDX26, **zero-friction access does NOT mean public or unrestricted access**. Here is exactly how privacy and data isolation work for your clients in plain language.
+
+
+          ## 1. Can Anyone View Timelines Without Logging In?
+          **No.** The project timeline is strictly private.
+
+          - While clients do not need to memorize passwords or set up third-party accounts, they **cannot access the portal without their private, invitation link** sent directly to their email.
+          - When the client opens their private link, SDX26 validates their invitation and establishes an encrypted, browser-tied private session.
+          - Anyone who tries to visit \`/portal/dashboard\` or a timeline URL directly without an authorized session is immediately blocked with a **"Portal Access Required"** screen.
+          - Search engines cannot index client portals, and nobody can browse or guess other projects.
+
+
+          ## 2. Can Other Agencies or Clients See My Client's Information?
+          **Never.** SDX26 enforces complete multi-tenant isolation:
+
+          - **Cross-Agency Walls**: Every agency operates within its own dedicated boundary and custom subdomain. Agency A has zero access or visibility into Agency B's clients, proposals, or communications.
+          - **Client-to-Client Isolation**: A client invited to "Project Alpha" can **only** see "Project Alpha". Even if two clients work with the same agency, Client A cannot see Client B's milestones, files, or discussions.
+          - **Continuous Server Verification**: Every single request for milestone timelines, files, messages, or payments checks the authenticated client ID and agency ID on the server before returning data.
+
+
+          ## 3. How Are Payments Connected to Milestones?
+          Payments are strictly tied to agreed deliverables, ensuring complete transparency and eliminating payment disputes:
+
+          - **Milestone-Bound Invoicing**: Invoices are never arbitrary or disconnected from work. Each payment request is bound directly to a specific project phase (e.g. *Phase 2: UI Design Architecture*).
+          - **Approval Before Payment**: Clients review and approve deliverables before milestone checkout is initiated.
+          - **Real-Time Settlement Tracking**: Once a client settles an invoice through our secure checkout, the milestone status updates to [STATUS:PAID] in real-time, instantly logging an audit event for both agency and client.
+          - **Permanent Financial Records**: Payment history, amounts, and dates remain permanently accessible inside the client portal for accounting and audit compliance.
+
+
+          ## 4. How Files and Sensitive Assets Are Protected
+          - **Authorized Access Only**: Deliverables, source files, and onboarding uploads can only be viewed or downloaded by authorized project members and the assigned client.
+          - **Audit Trail**: Every file upload, change request, milestone sign-off, and login event is recorded in a tamper-resistant project activity feed, giving both parties complete clarity.
         `,
       },
       {
@@ -568,7 +612,7 @@ export const DOCS_DATA: DocCategory[] = [
           1. The agency sends an invite from the project dashboard.
           2. The client clicks **"Access Project Portal"** directly in their email.
           3. The endpoint \`/api/auth/magic-link/verify\` validates the cryptographic token, flags the token as used, and signs a secure 30-day JWT cookie (\`client_session\`).
-          4. The client lands straight on their dashboard (\`/portal/[token]/dashboard\`).
+          4. The client lands straight on their dashboard (\`/portal/dashboard\`).
 
           ## Persistent 30-Day Sessions
           Clients can bookmark their portal URL. As long as their 30-day session cookie remains valid, returning visits automatically bypass verification and load the portal instantly.
@@ -587,7 +631,7 @@ export const DOCS_DATA: DocCategory[] = [
           When clients first access their portal, the Onboarding tab guides them through required asset submissions.
 
           ## Submission Process
-          1. The client opens \`/portal/[token]/onboarding\`.
+          1. The client opens \`/portal/onboarding\`.
           2. They see an itemized checklist (e.g. *Logo Files*, *Brand Guidelines*, *Hosting Logins*).
           3. For each item, they can drag-and-drop binary files or paste external links (Google Drive, Notion, Figma).
           4. Submitting updates the status to [STATUS:UPLOADED].
@@ -599,7 +643,7 @@ export const DOCS_DATA: DocCategory[] = [
         slug: "client-file-review",
         description: "How clients inspect assets, preview staging environments, and verify versions.",
         content: `
-          Clients review all shared deliverables in \`/portal/[token]/files\`.
+          Clients review all shared deliverables in \`/portal/files\`.
 
           ## Deliverable Capabilities
           - **Live 1-Click Previews**: Open interactive staging deployments, Loom video walkthroughs, or Figma design systems in a new tab with zero authentication friction.
@@ -629,7 +673,7 @@ export const DOCS_DATA: DocCategory[] = [
         slug: "client-scope-requests",
         description: "How clients request new features or modifications outside original contract scope.",
         content: `
-          Clients frequently think of exciting new ideas or additional features mid-project. Instead of burying these in informal emails or text messages, clients use the dedicated **Scope** tab (\`/portal/[token]/scope\`).
+          Clients frequently think of exciting new ideas or additional features mid-project. Instead of burying these in informal emails or text messages, clients use the dedicated **Scope** tab (\`/portal/scope\`).
 
           ## Submitting a New Request
           1. Navigate to the **Scope** tab in the client portal.
@@ -658,7 +702,7 @@ export const DOCS_DATA: DocCategory[] = [
           SDX26 eliminates messy email chains by attaching discussions directly to the milestone they concern.
 
           ## Threaded Milestone Comments
-          1. In \`/portal/[token]/milestones\`, expand any active milestone.
+          1. In \`/portal/milestones\`, expand any active milestone.
           2. The **Discussion Thread** displays chronological messages from both the agency team and client stakeholders.
           3. Type feedback or questions and click **Send**.
           4. The comment is saved instantly, updates the live UI via optimistic caching, and logs an entry in the project's audit stream.
@@ -684,13 +728,18 @@ export const DOCS_DATA: DocCategory[] = [
         slug: "client-payments",
         description: "Secure, global milestone payments powered by Polar.sh.",
         content: `
-          Clients can review and pay for approved milestones directly through their portal (\`/portal/[token]/payments\`).
+          Clients can review and pay for approved milestones directly through their portal (\`/portal/payments\`).
+
+          ## How Payments Are Tied to Milestones
+          - **Deliverable-First Invoicing**: Payments are never arbitrary or disconnected from actual progress. Every invoice is anchored to an explicit milestone agreed upon in your project contract.
+          - **Client Approval Gate**: Payment is only unlocked once the client has verified and signed off on that milestone's deliverables.
+          - **Real-Time Settlement & Receipts**: When paid, the milestone automatically transitions to [STATUS:PAID], immediately updating project financials and notifying the agency team.
 
           ## Checkout Flow
           1. Once a milestone is approved, click **"Pay Now"**.
           2. The client is redirected to a secure Polar.sh checkout session.
           3. Supported payment methods include Credit Cards, Debit Cards, Apple Pay, and Google Pay.
-          4. Upon completion, the client is redirected back to \`/portal/[token]/payments/success\`, and the invoice updates to [STATUS:PAID] immediately.
+          4. Upon completion, the client is redirected back to \`/portal/payments/success\`, and the invoice updates to [STATUS:PAID] immediately.
           5. Downloadable receipts and invoices are retained permanently in the client portal for accounting records.
         `,
       },
@@ -864,243 +913,244 @@ export const DOCS_DATA: DocCategory[] = [
       },
     ],
   },
-  {
-    title: "API & System",
-    items: [
-      {
-        title: "Auth Flow",
-        slug: "api-auth",
-        description: "Technical reference for agency NextAuth sessions and client Magic Link verification.",
-        content: `
-          SDX26 exposes endpoints for authenticating both agency personnel and portal clients.
+  //TO DO: API and SYSTEM
+  // {
+  //   title: "API & System",
+  //   items: [
+  //     {
+  //       title: "Auth Flow",
+  //       slug: "api-auth",
+  //       description: "Technical reference for agency NextAuth sessions and client Magic Link verification.",
+  //       content: `
+  //         SDX26 exposes endpoints for authenticating both agency personnel and portal clients.
 
-          ## Verifying Client Magic Links
-          \`POST /api/auth/magic-link/verify\`
+  //         ## Verifying Client Magic Links
+  //         \`POST /api/auth/magic-link/verify\`
 
-          ### Request Body
-          \`\`\`json
-          {
-            "token": "a1b2c3d4e5f6..."
-          }
-          \`\`\`
+  //         ### Request Body
+  //         \`\`\`json
+  //         {
+  //           "token": "a1b2c3d4e5f6..."
+  //         }
+  //         \`\`\`
 
-          ### Response (200 OK)
-          \`\`\`json
-          {
-            "success": true,
-            "projectId": "clx...",
-            "clientId": "clx..."
-          }
-          \`\`\`
-          *Sets an HttpOnly \`client_session\` cookie valid for 30 days.*
-        `,
-      },
-      {
-        title: "Project APIs & Actions",
-        slug: "api-projects",
-        description: "Technical reference for managing projects programmatically.",
-        content: `
-          Manage projects via Server Actions or REST endpoints.
+  //         ### Response (200 OK)
+  //         \`\`\`json
+  //         {
+  //           "success": true,
+  //           "projectId": "clx...",
+  //           "clientId": "clx..."
+  //         }
+  //         \`\`\`
+  //         *Sets an HttpOnly \`client_session\` cookie valid for 30 days.*
+  //       `,
+  //     },
+  //     {
+  //       title: "Project APIs & Actions",
+  //       slug: "api-projects",
+  //       description: "Technical reference for managing projects programmatically.",
+  //       content: `
+  //         Manage projects via Server Actions or REST endpoints.
 
-          ### Create Project Action
-          \`createProject(data)\`
+  //         ### Create Project Action
+  //         \`createProject(data)\`
 
-          \`\`\`typescript
-          const result = await createProject({
-            projectName: "Mobile App Redesign",
-            projectDescription: "iOS and Android Figma redesign and React Native build",
-            clientName: "Sarah Connor",
-            clientEmail: "sarah@cyberdyne.io"
-          });
-          \`\`\`
+  //         \`\`\`typescript
+  //         const result = await createProject({
+  //           projectName: "Mobile App Redesign",
+  //           projectDescription: "iOS and Android Figma redesign and React Native build",
+  //           clientName: "Sarah Connor",
+  //           clientEmail: "sarah@cyberdyne.io"
+  //         });
+  //         \`\`\`
 
-          ### Fetch Projects
-          \`getAllProjects()\` returns all projects the authenticated agency member is authorized to see.
-        `,
-      },
-      {
-        title: "File & Deliverable Actions",
-        slug: "api-files",
-        description: "Technical reference for deliverable uploads, external preview links, and versioning.",
-        content: `
-          Manage deliverables, preview links, and semantic versions via Server Actions in \`server/projects.ts\`.
+  //         ### Fetch Projects
+  //         \`getAllProjects()\` returns all projects the authenticated agency member is authorized to see.
+  //       `,
+  //     },
+  //     {
+  //       title: "File & Deliverable Actions",
+  //       slug: "api-files",
+  //       description: "Technical reference for deliverable uploads, external preview links, and versioning.",
+  //       content: `
+  //         Manage deliverables, preview links, and semantic versions via Server Actions in \`server/projects.ts\`.
 
-          ### 1. Upload File or Deliverable Link
-          \`uploadFile(projectId, data)\`
+  //         ### 1. Upload File or Deliverable Link
+  //         \`uploadFile(projectId, data)\`
           
-          \`\`\`typescript
-          await uploadFile(projectId, {
-            fileName: "Staging Preview v1",
-            fileType: "link/preview", // or "link/figma", "application/pdf"
-            url: "https://staging.domain.com",
-            fileSizeBytes: 0, // 0 for external links (preserves storage quota)
-            milestoneId: "milestone_123"
-          });
-          \`\`\`
+  //         \`\`\`typescript
+  //         await uploadFile(projectId, {
+  //           fileName: "Staging Preview v1",
+  //           fileType: "link/preview", // or "link/figma", "application/pdf"
+  //           url: "https://staging.domain.com",
+  //           fileSizeBytes: 0, // 0 for external links (preserves storage quota)
+  //           milestoneId: "milestone_123"
+  //         });
+  //         \`\`\`
 
-          ### 2. Publish New Version
-          \`addFileVersion(fileId, projectId, data)\`
+  //         ### 2. Publish New Version
+  //         \`addFileVersion(fileId, projectId, data)\`
           
-          \`\`\`typescript
-          await addFileVersion(fileId, projectId, {
-            url: "https://staging-v2.domain.com",
-            changeNote: "Updated dark mode checkout and responsive mobile navbar"
-          });
-          \`\`\`
+  //         \`\`\`typescript
+  //         await addFileVersion(fileId, projectId, {
+  //           url: "https://staging-v2.domain.com",
+  //           changeNote: "Updated dark mode checkout and responsive mobile navbar"
+  //         });
+  //         \`\`\`
 
-          ### 3. Update Review Status
-          \`updateFileStatus(fileId, projectId, status)\`
-          - Allowed values: \`UPLOADED\`, \`UNDER_REVIEW\`, \`APPROVED\`, \`REVISION_REQUESTED\`.
-        `,
-      },
-      {
-        title: "Scope & Change Request Actions",
-        slug: "api-scope",
-        description: "Technical reference for bi-directional scope proposals, approvals, and milestone auto-conversion.",
-        content: `
-          The Change Request system in \`server/scope.ts\` manages out-of-scope adjustments.
+  //         ### 3. Update Review Status
+  //         \`updateFileStatus(fileId, projectId, status)\`
+  //         - Allowed values: \`UPLOADED\`, \`UNDER_REVIEW\`, \`APPROVED\`, \`REVISION_REQUESTED\`.
+  //       `,
+  //     },
+  //     {
+  //       title: "Scope & Change Request Actions",
+  //       slug: "api-scope",
+  //       description: "Technical reference for bi-directional scope proposals, approvals, and milestone auto-conversion.",
+  //       content: `
+  //         The Change Request system in \`server/scope.ts\` manages out-of-scope adjustments.
 
-          ### 1. Client Submits Request
-          \`createClientChangeRequest(data)\`
-          \`\`\`typescript
-          await createClientChangeRequest({
-            projectId: "clx_project",
-            title: "Add Coupon & Discount System",
-            description: "Support percentage and flat-rate discount codes at checkout"
-          });
-          \`\`\`
+  //         ### 1. Client Submits Request
+  //         \`createClientChangeRequest(data)\`
+  //         \`\`\`typescript
+  //         await createClientChangeRequest({
+  //           projectId: "clx_project",
+  //           title: "Add Coupon & Discount System",
+  //           description: "Support percentage and flat-rate discount codes at checkout"
+  //         });
+  //         \`\`\`
 
-          ### 2. Agency Reviews & Proposes Cost/Timeline
-          \`reviewChangeRequestByAgency(data)\`
-          \`\`\`typescript
-          await reviewChangeRequestByAgency({
-            requestId: "req_123",
-            scopeType: "NEW_REQUEST",
-            costImpact: 850,
-            timelineImpact: "+3 business days",
-            agencyNote: "Includes admin discount creator and validation logic"
-          });
-          \`\`\`
+  //         ### 2. Agency Reviews & Proposes Cost/Timeline
+  //         \`reviewChangeRequestByAgency(data)\`
+  //         \`\`\`typescript
+  //         await reviewChangeRequestByAgency({
+  //           requestId: "req_123",
+  //           scopeType: "NEW_REQUEST",
+  //           costImpact: 850,
+  //           timelineImpact: "+3 business days",
+  //           agencyNote: "Includes admin discount creator and validation logic"
+  //         });
+  //         \`\`\`
 
-          ### 3. Client Responds (Approve / Reject / Needs Revision)
-          \`respondToChangeRequestByClient(data)\`
-          \`\`\`typescript
-          await respondToChangeRequestByClient({
-            requestId: "req_123",
-            decision: "APPROVE", // or "REJECT", "NEEDS_REVISION"
-            clientNote: "Approved! Excited to launch this."
-          });
-          \`\`\`
-          *Approving automatically runs a Prisma transaction that creates a new Milestone and sets request status to \`CONVERTED\`.*
-        `,
-      },
-      {
-        title: "Milestones & Tasks Actions",
-        slug: "api-milestone-tasks",
-        description: "Technical reference for milestone tasks, assignees, and threaded messaging.",
-        content: `
-          Manage milestone tasks and contextual discussions via Server Actions.
+  //         ### 3. Client Responds (Approve / Reject / Needs Revision)
+  //         \`respondToChangeRequestByClient(data)\`
+  //         \`\`\`typescript
+  //         await respondToChangeRequestByClient({
+  //           requestId: "req_123",
+  //           decision: "APPROVE", // or "REJECT", "NEEDS_REVISION"
+  //           clientNote: "Approved! Excited to launch this."
+  //         });
+  //         \`\`\`
+  //         *Approving automatically runs a Prisma transaction that creates a new Milestone and sets request status to \`CONVERTED\`.*
+  //       `,
+  //     },
+  //     {
+  //       title: "Milestones & Tasks Actions",
+  //       slug: "api-milestone-tasks",
+  //       description: "Technical reference for milestone tasks, assignees, and threaded messaging.",
+  //       content: `
+  //         Manage milestone tasks and contextual discussions via Server Actions.
 
-          ### 1. Create Internal Task
-          \`createTask(projectId, milestoneId, data)\`
-          \`\`\`typescript
-          await createTask(projectId, milestoneId, {
-            title: "Implement Prisma schema migration",
-            description: "Add ChangeRequest and FileVersion tables",
-            priority: "HIGH", // "LOW", "MEDIUM", "HIGH"
-            assigneeId: "user_developer_123"
-          });
-          \`\`\`
+  //         ### 1. Create Internal Task
+  //         \`createTask(projectId, milestoneId, data)\`
+  //         \`\`\`typescript
+  //         await createTask(projectId, milestoneId, {
+  //           title: "Implement Prisma schema migration",
+  //           description: "Add ChangeRequest and FileVersion tables",
+  //           priority: "HIGH", // "LOW", "MEDIUM", "HIGH"
+  //           assigneeId: "user_developer_123"
+  //         });
+  //         \`\`\`
 
-          ### 2. Update Task Status
-          \`updateTaskStatus(projectId, taskId, status)\`
-          - Status values: \`PENDING\`, \`IN_PROGRESS\`, \`COMPLETED\`.
+  //         ### 2. Update Task Status
+  //         \`updateTaskStatus(projectId, taskId, status)\`
+  //         - Status values: \`PENDING\`, \`IN_PROGRESS\`, \`COMPLETED\`.
 
-          ### 3. Milestone Messaging
-          \`createMilestoneMessage(projectId, milestoneId, content)\`
-          - Attaches threaded feedback to the milestone and notifies participants.
-        `,
-      },
-      {
-        title: "Team & Invitation APIs",
-        slug: "api-team",
-        description: "Technical reference for team invitations, seat limit verification, and token onboarding.",
-        content: `
-          Manage agency staff and invitations programmatically.
+  //         ### 3. Milestone Messaging
+  //         \`createMilestoneMessage(projectId, milestoneId, content)\`
+  //         - Attaches threaded feedback to the milestone and notifies participants.
+  //       `,
+  //     },
+  //     {
+  //       title: "Team & Invitation APIs",
+  //       slug: "api-team",
+  //       description: "Technical reference for team invitations, seat limit verification, and token onboarding.",
+  //       content: `
+  //         Manage agency staff and invitations programmatically.
 
-          ### 1. Send Invitation Endpoint
-          \`POST /api/team-member\`
+  //         ### 1. Send Invitation Endpoint
+  //         \`POST /api/team-member\`
 
-          \`\`\`json
-          {
-            "name": "Alex Rivera",
-            "email": "alex@studio.com",
-            "role": "TEAM",
-            "designation": "DEVELOPER"
-          }
-          \`\`\`
-          *Validates active plan seat limits via \`getAgencyLimits(agencyId)\`, creates an invitation record with a 7-day token, and sends an invite email.*
+  //         \`\`\`json
+  //         {
+  //           "name": "Alex Rivera",
+  //           "email": "alex@studio.com",
+  //           "role": "TEAM",
+  //           "designation": "DEVELOPER"
+  //         }
+  //         \`\`\`
+  //         *Validates active plan seat limits via \`getAgencyLimits(agencyId)\`, creates an invitation record with a 7-day token, and sends an invite email.*
 
-          ### 2. Fetch Active Plan
-          \`GET /api/agency/plan\`
-          - Returns current active plan (\`basic\`, \`starter\`, \`pro\`, \`enterprise\`).
-        `,
-      },
-      {
-        title: "Internal Tenant Resolution API",
-        slug: "api-tenant",
-        description: "Technical reference for middleware subdomain routing and tenant resolution.",
-        content: `
-          \`GET /api/internal/resolve-tenant?slug=[slug]\`
+  //         ### 2. Fetch Active Plan
+  //         \`GET /api/agency/plan\`
+  //         - Returns current active plan (\`basic\`, \`starter\`, \`pro\`, \`enterprise\`).
+  //       `,
+  //     },
+  //     {
+  //       title: "Internal Tenant Resolution API",
+  //       slug: "api-tenant",
+  //       description: "Technical reference for middleware subdomain routing and tenant resolution.",
+  //       content: `
+  //         \`GET /api/internal/resolve-tenant?slug=[slug]\`
 
-          Protected by an internal shared secret header:
-          - **Header**: \`x-internal-secret: process.env.INTERNAL_SECRET\`
+  //         Protected by an internal shared secret header:
+  //         - **Header**: \`x-internal-secret: process.env.INTERNAL_SECRET\`
 
-          ### Response
-          \`\`\`json
-          {
-            "agencyId": "agency_cuid_123"
-          }
-          \`\`\`
-          Used by Next.js edge middleware to map subdomain requests (\`slug.milestack.com\`) to their tenant database ID.
-        `,
-      },
-      {
-        title: "Payment Integration (Polar)",
-        slug: "api-payments",
-        description: "How SDX26 integrates with Polar.sh for ad-hoc milestone checkout sessions.",
-        content: `
-          We use \`@polar-sh/sdk\` to generate ad-hoc checkout sessions for approved milestones.
+  //         ### Response
+  //         \`\`\`json
+  //         {
+  //           "agencyId": "agency_cuid_123"
+  //         }
+  //         \`\`\`
+  //         Used by Next.js edge middleware to map subdomain requests (\`slug.milestack.com\`) to their tenant database ID.
+  //       `,
+  //     },
+  //     {
+  //       title: "Payment Integration (Polar)",
+  //       slug: "api-payments",
+  //       description: "How SDX26 integrates with Polar.sh for ad-hoc milestone checkout sessions.",
+  //       content: `
+  //         We use \`@polar-sh/sdk\` to generate ad-hoc checkout sessions for approved milestones.
 
-          ## Checkout Session Creation
-          \`createPortalCheckout({ amount, milestoneId, title })\`
+  //         ## Checkout Session Creation
+  //         \`createPortalCheckout({ amount, milestoneId, title })\`
 
-          \`\`\`typescript
-          const checkout = await polar.checkouts.create({
-            projectName: "Milestone: " + title,
-            successUrl: ".../portal/[token]/payments/success?milestoneId=" + milestoneId,
-            prices: [{ type: "fixed", priceAmount: Math.round(amount * 100), priceCurrency: "usd" }],
-            metadata: { milestoneId, projectId, agencyId, clientId }
-          });
-          \`\`\`
-        `,
-      },
-      {
-        title: "Webhooks",
-        slug: "api-webhooks",
-        description: "Inbound webhook processing for automated payment reconciliation.",
-        content: `
-          SDX26 handles inbound webhooks from Polar.sh at \`/api/webhook/polar\`.
+  //         \`\`\`typescript
+  //         const checkout = await polar.checkouts.create({
+  //           projectName: "Milestone: " + title,
+  //           successUrl: ".../portal/payments/success?milestoneId=" + milestoneId,
+  //           prices: [{ type: "fixed", priceAmount: Math.round(amount * 100), priceCurrency: "usd" }],
+  //           metadata: { milestoneId, projectId, agencyId, clientId }
+  //         });
+  //         \`\`\`
+  //       `,
+  //     },
+  //     {
+  //       title: "Webhooks",
+  //       slug: "api-webhooks",
+  //       description: "Inbound webhook processing for automated payment reconciliation.",
+  //       content: `
+  //         SDX26 handles inbound webhooks from Polar.sh at \`/api/webhook/polar\`.
 
-          ## Webhook Payload Processing
-          - Listens for \`order.created\` events.
-          - Extracts \`milestoneId\` and \`projectId\` from checkout metadata.
-          - Updates the \`Milestone\` status to \`PAID\`.
-          - Creates a confirmed \`Payment\` record and logs an activity audit entry.
-        `,
-      },
-    ],
-  },
+  //         ## Webhook Payload Processing
+  //         - Listens for \`order.created\` events.
+  //         - Extracts \`milestoneId\` and \`projectId\` from checkout metadata.
+  //         - Updates the \`Milestone\` status to \`PAID\`.
+  //         - Creates a confirmed \`Payment\` record and logs an activity audit entry.
+  //       `,
+  //     },
+  //   ],
+  // },
   {
     title: "Roadmap & Future",
     items: [
@@ -1148,6 +1198,41 @@ export const DOCS_DATA: DocCategory[] = [
 
           ## Enterprise & Agency Migration
           Need help setting up custom domains, expanding team seats, or migrating client data from legacy portals? Email our team with your agency details and we'll help get you set up.
+        `,
+      },
+      {
+        title: "Security & Compliance",
+        slug: "security",
+        description: "Comprehensive security architecture across application infrastructure, agency workspaces, and client portals.",
+        content: `
+          Security is built into every layer of SDX26. Digital agencies handle high-value contracts, client confidential assets, and payment streams—our architecture guarantees strict isolation and protection.
+
+        
+          ## 1. Overall Application & Platform Security
+          - **Encrypted in Transit & at Rest**: All communications run over HTTPS with TLS 1.3 encryption. Database storage and credentials are encrypted at rest.
+          - **Strict Server-Side Validation**: All data mutations run through protected Server Actions and API endpoints with schema validation (Zod) and authenticated session verification.
+          - **Zero Client-Side Trust**: Client privileges and roles are never determined from front-end state. Every action validates tenant and user identity on the server.
+          - **CSRF & Anti-Replay Guards**: Form submissions and magic-link authentications enforce SameSite cookie policies and anti-replay guards.
+
+        
+          ## 2. Agency Workspace Security
+          - **Strict Multi-Tenant Isolation**: Every agency exists within its own isolated workspace boundary and custom subdomain. No cross-tenant data leakage is structurally possible.
+          - **Role-Based Access Control (RBAC)**: Distinct permission tiers separate Agency Owners (billing, seats, full access) from Agency Members and Project Members.
+          - **Seat & License Enforcement**: Team expansion strictly adheres to subscription tier quotas, preventing unauthorized seat sharing.
+          - **Immutable Activity Audit Trail**: Every sensitive agency action—such as inviting team members, changing project status, or generating client tokens—is logged to a tamper-resistant \`ActivityLog\` table.
+
+        
+          ## 3. Client Portal Security
+          - **Cryptographic Magic Link Authentication**: Clients access their portals via time-limited, high-entropy cryptographic tokens.
+          - **One-Time Token Activation**: Magic link tokens are invalidated upon initial activation to prevent link sharing and replay attacks.
+          - **Secure 30-Day Cookie Sessions**: Upon activation, a secure, \`HttpOnly\`, \`SameSite=Lax\` session is issued. The raw token is immediately removed from the URL to prevent leakage via browser history, shoulder surfing, or HTTP referrers.
+          - **Per-Project Client Jailing**: Clients can strictly only access the single project they were invited to. They have zero visibility into other clients or projects within the same agency.
+
+        
+          ## 4. Deliverable, File & Payment Security
+          - **Protected Asset Storage**: Client onboarding uploads and agency deliverables are stored in secure cloud storage with project-level access authorization.
+          - **PCI-DSS Level 1 Payment Processing**: Milestone checkouts are powered by Polar.sh. SDX26 never touches or stores raw credit card numbers or banking data.
+          - **Webhook Signature Verification**: All payment webhooks verify cryptographic signatures to guarantee that payment confirmation events cannot be forged.
         `,
       },
     ],

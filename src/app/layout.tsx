@@ -18,8 +18,37 @@ const main = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "SDX26",
-  description: "The client collaboration workspace for modern web agencies.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://sdx26.vercel.app"),
+
+  title: "SDX26 | Client Collaboration Workspace",
+
+  description: "The client collaboration workspace for agencies. Manage projects, clients, milestones, files, payments, and communication in one organized workspace.",
+
+  applicationName: "SDX26",
+
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://sdx26.vercel.app",
+    siteName: "SDX26",
+    title: "SDX26 | Client Collaboration Workspace",
+    description: "The client collaboration workspace for agencies. Manage projects, clients, milestones, files, payments, and communication in one organized workspace.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1254,
+        height: 1254,
+        alt: "SDX26 - Client Collaboration Workspace",
+      },
+    ],
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "SDX26 | Client Collaboration Workspace",
+    description: "The client collaboration workspace for agencies. Manage projects, clients, milestones, files, payments, and communication in one organized workspace.",
+    images: ["/og-image.png"],
+  },
 };
 
 export default async function RootLayout({

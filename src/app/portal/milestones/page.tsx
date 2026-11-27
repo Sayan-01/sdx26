@@ -4,17 +4,10 @@ import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import PortalMilestonesClient from "./portal-milestones-client";
 
-export default async function ClientMilestonesPage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
-  const { token } = await params;
+export default async function ClientMilestonesPage() {
   const session = await getClientSession();
 
-  if (!session) {
-    redirect(`/portal/${token}`);
-  }
+  if (!session) return null;
 
   const project = await prisma.project.findFirst({
     where: {
@@ -76,14 +69,11 @@ export default async function ClientMilestonesPage({
     },
   });
 
-  if (!project) {
-    redirect(`/portal/${token}`);
-  }
+  if (!project) return null;
 
   return (
     <PortalMilestonesClient
       initialMilestones={project.milestones as any}
-      token={token}
       clientInfo={project.client}
     />
   );

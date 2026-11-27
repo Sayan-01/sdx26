@@ -27,7 +27,7 @@ import { formatDistanceToNow } from "date-fns";
 import DashboardHeading from "@/app/dashboard/_components/dashboard-heading";
 import DashboardCard from "@/app/dashboard/_components/dashboard-card";
 
-export default function PortalFilesClient({ token, rawFiles }: { token: string; rawFiles: any[] }) {
+export default function PortalFilesClient({ token, rawFiles }: { token?: string; rawFiles: any[] }) {
 
   const getFileIcon = (type: string | null) => {
     const t = (type || "").toLowerCase();

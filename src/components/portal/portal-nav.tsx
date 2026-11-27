@@ -19,15 +19,15 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import Logo from "../global/logo";
 
-export function PortalNav({ token }: { token: string }) {
+export function PortalNav({ token }: { token?: string }) {
   const pathname = usePathname();
 
   const tabs = [
-    { label: "Dashboard", icon: <Layers className="h-4 w-4" />, href: `/portal/${token}/dashboard` },
-    { label: "Onboarding", icon: <CheckSquare className="h-4 w-4" />, href: `/portal/${token}/onboarding` },
-    { label: "Milestones", icon: <Milestone className="h-4 w-4" />, href: `/portal/${token}/milestones` },
-    { label: "Files", icon: <FileBox className="h-4 w-4" />, href: `/portal/${token}/files` },
-    { label: "Payments", icon: <Wallet className="h-4 w-4" />, href: `/portal/${token}/payments` },
+    { label: "Dashboard", icon: <Layers className="h-4 w-4" />, href: "/portal/dashboard" },
+    { label: "Onboarding", icon: <CheckSquare className="h-4 w-4" />, href: "/portal/onboarding" },
+    { label: "Milestones", icon: <Milestone className="h-4 w-4" />, href: "/portal/milestones" },
+    { label: "Files", icon: <FileBox className="h-4 w-4" />, href: "/portal/files" },
+    { label: "Payments", icon: <Wallet className="h-4 w-4" />, href: "/portal/payments" },
   ];
 
   return (

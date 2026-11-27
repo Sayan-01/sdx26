@@ -1,49 +1,114 @@
 import React from "react";
 import { getClientSession } from "@/lib/client-session";
-import { redirect } from "next/navigation";
 import { SidebarComp } from "@/components/global/sidebar-comp";
-import { Bell, MessageSquare } from "lucide-react";
+import { Bell, MessageSquare, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import prisma from "@/lib/db";
 import { headers } from "next/headers";
-import { Roboto_Mono, Sora } from "next/font/google";
+import { Roboto_Mono } from "next/font/google";
 
 const roboto_Mono = Roboto_Mono({ subsets: ["latin"] });
 
-export default async function PortalLayout({ children, params }: { children: React.ReactNode; params: Promise<{ token: string }> }) {
-  const { token } = await params;
-  const session = await getClientSession();
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Client Portal | SDX26",
+
+  description: "Access your projects, track milestones, review deliverables, manage files, and stay updated with your agency through SDX26 Client Portal.",
+
+  applicationName: "SDX26",
+
+  openGraph: {
+    type: "website",
+    siteName: "SDX26",
+    title: "Client Portal | SDX26",
+    description: "Your dedicated workspace to track projects, milestones, deliverables, files, and updates with your agency.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "SDX26 Client Portal",
+      },
+    ],
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Client Portal | SDX26",
+    description: "Your dedicated workspace to track projects, milestones, deliverables, and updates.",
+    images: ["/og-image.png"],
+  },
+
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
+};
+
+
+export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const headersList = await headers();
   const currentPath = headersList.get("x-pathname") || "";
-  const entryPath = `/portal/${token}`;
 
-  if (session && session.token !== token) {
-    if (currentPath !== entryPath && currentPath !== `${entryPath}/`) {
-      redirect(entryPath);
-    }
+  // Check if current route is an invitation token entry page (e.g. /portal/[token])
+  const portalRoutes = [
+    "/portal/dashboard",
+    "/portal/onboarding",
+    "/portal/milestones",
+    "/portal/files",
+    "/portal/scope",
+    "/portal/payments",
+    "/portal/help",
+    "/portal/settings",
+  ];
+
+  const isPortalSubroute = portalRoutes.some(
+    (route) => currentPath === route || currentPath.startsWith(route + "/")
+  );
+
+  // If visiting the token entry route, render children standalone (no sidebar)
+  if (!isPortalSubroute) {
+    return <>{children}</>;
   }
-  // If session exists and we are at the entry page (exactly /[token]),
-  // redirect specifically to dashboard.
-  if (session && session.token === token && (currentPath === entryPath || currentPath === `${entryPath}/`)) {
-    redirect(`${entryPath}/dashboard`);
+
+  const session = await getClientSession();
+
+  // If no session exists when trying to access a portal subpage
+  if (!session) {
+    return (
+      <div className={`flex min-h-screen items-center justify-center bg-zinc-950 p-6 text-zinc-100 ${roboto_Mono.className}`}>
+        <div className="max-w-md w-full border border-zinc-800 bg-[#151518] p-8 rounded-2xl text-center space-y-4 shadow-2xl">
+          <div className="mx-auto w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-400">
+            <Lock className="w-5 h-5" />
+          </div>
+          <h2 className="text-lg font-bold text-white tracking-tight">Portal Access Required</h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            No active client session was found. Please open the invitation link sent to your email to access your client portal.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   // Tenant Validation: Ensure client matches subdomain agency context
   const agencyIdHeader = headersList.get("x-agency-id");
-  if (session && agencyIdHeader && session.agencyId !== agencyIdHeader) {
-    // Tenant mismatch detected, redirect back to entry path
-    redirect(entryPath);
-  }
-
-  // If no session and we are NOT on the entry page, MUST redirect back to entry.
-  if (!session && currentPath !== entryPath && currentPath !== `${entryPath}/`) {
-    redirect(entryPath);
-  }
-
-  // If no session and it is the entry page, just render without the nav/sidebar
-  if (!session || (session.token !== token && (currentPath === entryPath || currentPath === `${entryPath}/`))) {
-    return <>{children}</>;
+  if (agencyIdHeader && session.agencyId !== agencyIdHeader) {
+    return (
+      <div className={`flex min-h-screen items-center justify-center bg-zinc-950 p-6 text-zinc-100 ${roboto_Mono.className}`}>
+        <div className="max-w-md w-full border border-red-900/40 bg-[#151518] p-8 rounded-2xl text-center space-y-4 shadow-2xl">
+          <h2 className="text-lg font-bold text-red-400">Tenant Mismatch</h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            Your session belongs to a different agency portal. Please check the portal link provided by your agency.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   // Session exists, fetch current project details
@@ -59,38 +124,47 @@ export default async function PortalLayout({ children, params }: { children: Rea
   });
 
   if (!project) {
-    redirect(entryPath);
+    return (
+      <div className={`flex min-h-screen items-center justify-center bg-zinc-950 p-6 text-zinc-100 ${roboto_Mono.className}`}>
+        <div className="max-w-md w-full border border-zinc-800 bg-[#151518] p-8 rounded-2xl text-center space-y-4 shadow-2xl">
+          <h2 className="text-lg font-bold text-white">Project Not Found</h2>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            The project associated with your account was not found or may have been archived.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   const clientSidebarNav = [
     {
       title: "Dashboard",
-      href: `/portal/${token}/dashboard`,
+      href: "/portal/dashboard",
       icon: "LayoutDashboard",
     },
     {
       title: "Onboarding",
-      href: `/portal/${token}/onboarding`,
+      href: "/portal/onboarding",
       icon: "CheckSquare",
     },
     {
       title: "Milestones",
-      href: `/portal/${token}/milestones`,
+      href: "/portal/milestones",
       icon: "Milestone",
     },
     {
       title: "Files",
-      href: `/portal/${token}/files`,
+      href: "/portal/files",
       icon: "FileText",
     },
     {
       title: "Scope & Changes",
-      href: `/portal/${token}/scope`,
+      href: "/portal/scope",
       icon: "AlertCircle",
     },
     {
       title: "Payments",
-      href: `/portal/${token}/payments`,
+      href: "/portal/payments",
       icon: "CreditCard",
     },
   ];
@@ -98,12 +172,12 @@ export default async function PortalLayout({ children, params }: { children: Rea
   const clientSidebarUtils = [
     {
       title: "Help",
-      href: `/portal/${token}/help`,
+      href: "/portal/help",
       icon: "HelpCircle",
     },
     {
       title: "Settings",
-      href: `/portal/${token}/settings`,
+      href: "/portal/settings",
       icon: "Settings",
     },
     {

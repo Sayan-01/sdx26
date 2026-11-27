@@ -5,13 +5,11 @@ import { CheckCircle2, ArrowRight, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import DashboardCard from "@/app/dashboard/_components/dashboard-card";
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { verifyMilestonePayment } from "../actions";
 
 export default function PaymentSuccessPage() {
-  const params = useParams();
   const searchParams = useSearchParams();
-  const token = params.token as string;
   const milestoneId = searchParams.get("milestoneId");
   
   const [status, setStatus] = useState<"verifying" | "success" | "pending" | "error">("verifying");
@@ -80,7 +78,7 @@ export default function PaymentSuccessPage() {
 
           <div className="w-full pt-4 flex flex-col gap-3">
             <Button asChild className="w-full bg-white text-zinc-950 hover:bg-zinc-200 font-bold group">
-              <Link href={`/portal/${token}/payments`} className="flex items-center justify-center gap-2">
+              <Link href="/portal/payments" className="flex items-center justify-center gap-2">
                 {status === "success" ? "View Invoices" : "Return to Payments"}
                 <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
@@ -88,7 +86,7 @@ export default function PaymentSuccessPage() {
             
             {status === "success" && (
               <Button asChild variant="outline" className="w-full border-dashboard-border hover:bg-zinc-800 font-bold">
-                <Link href={`/portal/${token}/dashboard`}>
+                <Link href="/portal/dashboard">
                   Go to Dashboard
                 </Link>
               </Button>

@@ -4,13 +4,10 @@ import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import PortalPaymentsClient from "./portal-payments-client";
 
-export default async function ClientPaymentsPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function ClientPaymentsPage() {
   const session = await getClientSession();
 
-  if (!session) {
-    redirect(`/portal/${token}`);
-  }
+  if (!session) return null;
 
   const project = await prisma.project.findFirst({
     where: {
@@ -20,9 +17,7 @@ export default async function ClientPaymentsPage({ params }: { params: Promise<{
     },
   });
 
-  if (!project) {
-    redirect(`/portal/${token}`);
-  }
+  if (!project) return null;
 
   const milestones = await prisma.milestone.findMany({
     where: {
@@ -54,5 +49,5 @@ export default async function ClientPaymentsPage({ params }: { params: Promise<{
     };
   });
 
-  return <PortalPaymentsClient token={token} invoices={formattedInvoices} />;
+  return <PortalPaymentsClient invoices={formattedInvoices} />;
 }

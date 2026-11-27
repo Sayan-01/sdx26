@@ -192,7 +192,7 @@ export async function uploadPortalOnboardingItem(itemId: string, fileUrl: string
       }
     });
 
-    revalidatePath(`/portal/[token]/onboarding`, "page");
+    revalidatePath("/portal/onboarding");
     return { success: true, item };
   } catch (error) {
     console.error(error);

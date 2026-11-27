@@ -4,6 +4,37 @@ import DocsMobileSidebar from "@/components/docs/mobile-sidebar";
 import Link from "next/link";
 import Logo from "@/components/global/logo";
 import { Sparkles, ArrowRight } from "lucide-react";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Documentation | SDX26",
+
+  description: "Explore SDX26 documentation to learn how to manage projects, invite clients, track milestones, share files, manage payments, and collaborate with your team.",
+
+  applicationName: "SDX26",
+
+  openGraph: {
+    type: "website",
+    siteName: "SDX26",
+    title: "SDX26 | Documentation",
+    description: "Learn how to use SDX26. Explore guides, features, client portal workflows, project management, milestones, and payments.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 1200,
+        alt: "SDX26 Documentation",
+      },
+    ],
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "SDX26 | Documentation",
+    description: "Explore guides and learn how to use SDX26 for agency and client collaboration.",
+    images: ["/og-image.png"],
+  },
+};
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -43,8 +74,17 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
 
           <div className="flex items-center gap-4">
             <Link
+              href="https://forms.gle/ttHKzCp3gVMwNt7J7"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 sm:px-4 py-2 rounded-sm  text-xs font-semibold  transition-colors shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-3"
+            >
+              <span>Give Feedback</span>
+              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+            <Link
               href="/dashboard"
-              className="px-3 sm:px-4 py-2 rounded-lg bg-white text-zinc-950 text-xs font-bold hover:bg-zinc-200 transition-colors shrink-0"
+              className="px-3 sm:px-4 py-2 rounded-sm bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 transition-colors shrink-0"
             >
               <span className="hidden sm:inline">Agency Dashboard</span>
               <span className="sm:hidden">Dashboard</span>
@@ -69,23 +109,13 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
             </span>
             <span className="text-zinc-300 font-medium text-center sm:text-left">Help us shape SDX26! We’d love your thoughts, feature requests, or bug reports.</span>
           </div>
-
-          <a
-            href="https://forms.gle/ttHKzCp3gVMwNt7J7"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-sm shadow-indigo-950/50 hover:shadow-indigo-500/20 shrink-0"
-          >
-            <span>Give Feedback</span>
-            <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
-          </a>
         </div>
       </section>
 
       <div className="max-w-[1448px] mx-auto flex">
         <DocsSidebar />
         <main className="flex-1 min-w-0">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">{children}</div>
+          <div className="ml-10 px-4 sm:px-6 py-8 sm:py-12">{children}</div>
         </main>
       </div>
     </div>

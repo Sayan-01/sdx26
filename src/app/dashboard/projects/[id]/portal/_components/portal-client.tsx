@@ -83,8 +83,7 @@ export default function PortalClient({ projectId, initialPortalUrl }: { projectI
                     <AlertTriangle className="h-4 w-4 text-amber-500" />
                   </div>
                   <p className="leading-relaxed">
-                    <span className="font-semibold text-amber-500">Important:</span> Do not open this link in another browser. It is exclusively for your client and can only be accessed through the
-                    browser where it was first opened.
+                    <span className="font-semibold text-amber-500">Important:</span> This is a one-time activation link. When clicked by the client, it establishes an encrypted session and routes them directly to their clean dashboard without exposing the token in their browser address bar.
                   </p>
                 </div>  
                 <div className="flex items-center gap-3 text-[11px] text-zinc-400 bg-black/20 p-4 rounded-xl border border-dashboard-border/30">

@@ -130,7 +130,7 @@ graph LR
 ### 2. Project Kickoff & Client Onboarding
 1. **Project Creation**: Agency registers a client profile and launches a project with deadlines and milestones.
 2. **Automated Magic Link**: A secure, single-use token is generated (`expiresAt: 7 days`) and automatically dispatched to the client's email.
-3. **Checklist Fulfillment**: The client opens their portal (`/portal/[token]/onboarding`) and uploads required assets.
+3. **Checklist Fulfillment**: The client opens their portal (`/portal/onboarding`) and uploads required assets.
 4. **Agency Verification**: Agency reviewers mark items as [STATUS:APPROVED] or [STATUS:REJECTED], advancing the kickoff progress bar.
 
 ```mermaid
@@ -177,7 +177,7 @@ graph TD
 
 ### 5. Scope Creep Protection & Change Requests
 When clients request additional features outside the agreed project scope:
-1. **Request Submission**: Client submits an idea in `/portal/[token]/scope` ([STATUS:SUBMITTED]).
+1. **Request Submission**: Client submits an idea in `/portal/scope` ([STATUS:SUBMITTED]).
 2. **Agency Review**: Agency assesses the item in `/dashboard/projects/[id]/scope`, assigns pricing (e.g., `$850`), and sets timeline impact (e.g., `+3 days`).
 3. **Client Sign-off**: Client reviews the proposal ([STATUS:PENDING_CLIENT_APPROVAL]) and clicks **Approve**.
 4. **Atomic Milestone Conversion**: SDX26 executes a Prisma transaction that auto-generates a new payable milestone and updates the request to [STATUS:CONVERTED].

@@ -4,17 +4,10 @@ import { redirect } from "next/navigation";
 import prisma from "@/lib/db";
 import PortalScopeClient, { PortalScopeRequest } from "./portal-scope-client";
 
-export default async function ClientScopePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
-  const { token } = await params;
+export default async function ClientScopePage() {
   const session = await getClientSession();
 
-  if (!session || session.token !== token) {
-    redirect(`/portal/${token}`);
-  }
+  if (!session) return null;
 
   const project = await prisma.project.findFirst({
     where: {
@@ -24,9 +17,7 @@ export default async function ClientScopePage({
     },
   });
 
-  if (!project) {
-    redirect(`/portal/${token}`);
-  }
+  if (!project) return null;
 
   const requests = await prisma.changeRequest.findMany({
     where: {
@@ -49,7 +40,6 @@ export default async function ClientScopePage({
 
   return (
     <PortalScopeClient
-      token={token}
       projectId={project.id}
       initialRequests={requests as unknown as PortalScopeRequest[]}
     />

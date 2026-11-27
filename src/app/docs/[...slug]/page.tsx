@@ -61,7 +61,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
 
         {/* Footer Navigation */}
         <div className="mt-20 pt-8 border-t border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-xs text-zinc-500 font-medium">Last updated: Nov 18, 2026</p>
+            <p className="text-xs text-zinc-500 font-medium">Last updated: Nov 28, 2026</p>
         </div>
       </div>
       

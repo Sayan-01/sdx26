@@ -121,7 +121,7 @@ export default function PortalScopeClient({
   projectId,
   initialRequests,
 }: {
-  token: string;
+  token?: string;
   projectId: string;
   initialRequests: PortalScopeRequest[];
 }) {
@@ -501,7 +501,7 @@ export default function PortalScopeClient({
                         </div>
 
                         {req.convertedMilestoneId && (
-                          <Link href={`/portal/${token}/milestones`}>
+                          <Link href="/portal/milestones">
                             <Button
                               variant="outline"
                               size="sm"

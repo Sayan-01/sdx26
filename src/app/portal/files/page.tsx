@@ -6,13 +6,10 @@ import PortalFilesClient from "./portal-files-client";
 
 import { getPortalFilesByProjectId } from "@server/projects";
 
-export default async function ClientFilesPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function ClientFilesPage() {
   const session = await getClientSession();
 
-  if (!session) {
-    redirect(`/portal/${token}`);
-  }
+  if (!session) return null;
 
   const project = await prisma.project.findFirst({
     where: {
@@ -22,12 +19,10 @@ export default async function ClientFilesPage({ params }: { params: Promise<{ to
     },
   });
 
-  if (!project) {
-    redirect(`/portal/${token}`);
-  }
+  if (!project) return null;
 
   const result = await getPortalFilesByProjectId(project.id, session.agencyId);
   const rawFiles = result.files || [];
 
-  return <PortalFilesClient token={token} rawFiles={rawFiles as any} />;
+  return <PortalFilesClient rawFiles={rawFiles as any} />;
 }

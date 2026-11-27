@@ -2,8 +2,7 @@ import React from "react";
 import { getPortalOnboardingItems } from "@server/onboarding";
 import PortalOnboardingClient from "./portal-onboarding-client";
 
-export default async function ClientOnboardingPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function ClientOnboardingPage() {
   const result = await getPortalOnboardingItems();
 
   if (result.error || !result.items) {
@@ -14,6 +13,6 @@ export default async function ClientOnboardingPage({ params }: { params: Promise
     );
   }
 
-  return <PortalOnboardingClient initialItems={result.items} token={token} />;
+  return <PortalOnboardingClient initialItems={result.items} />;
 }
 

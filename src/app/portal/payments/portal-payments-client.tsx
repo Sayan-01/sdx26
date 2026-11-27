@@ -23,7 +23,7 @@ import { format } from "date-fns";
 import { createPortalCheckout } from "./actions";
 import { toast } from "sonner";
 
-export default function PortalPaymentsClient({ token, invoices }: { token: string; invoices: any[] }) {
+export default function PortalPaymentsClient({ token, invoices }: { token?: string; invoices: any[] }) {
   const [isLoading, setIsLoading] = React.useState(false);
   const [processingId, setProcessingId] = React.useState<string | null>(null);
 

@@ -9,13 +9,10 @@ import DashboardHeading from "@/app/dashboard/_components/dashboard-heading";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 
-export default async function PortalDashboardPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function PortalDashboardPage() {
   const session = await getClientSession();
 
-  console.log(session);
-
-  if (!session) redirect(`/portal/${token}`);
+  if (!session) return null;
 
   const project = await prisma.project.findFirst({
     where: {
@@ -33,7 +30,7 @@ export default async function PortalDashboardPage({ params }: { params: Promise<
     },
   });
 
-  if (!project) redirect(`/portal/${token}`);
+  if (!project) return null;
 
   // Derived metrics
   const totalMilestones = project.milestones.length;
@@ -135,7 +132,7 @@ export default async function PortalDashboardPage({ params }: { params: Promise<
                 <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Active Milestone Spotlight</span>
               </div>
               <Link
-                href={`/portal/${token}/milestones`}
+                href="/portal/milestones"
                 className="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 transition-colors"
               >
                 View roadmap <ChevronRight className="h-3.5 w-3.5" />
@@ -200,7 +197,7 @@ export default async function PortalDashboardPage({ params }: { params: Promise<
               <p className="text-sm font-medium text-zinc-200 mt-1 truncate">{nextOnboardingAction.label}</p>
               <p className="text-[11px] text-zinc-400 mt-0.5">Upload your assets so the agency can proceed without delays.</p>
               <Link
-                href={`/portal/${token}/onboarding`}
+                href="/portal/onboarding"
                 className="mt-3 inline-flex items-center justify-center gap-1.5 w-full px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold transition-all"
               >
                 Upload Document Now <ArrowUpRight className="h-3.5 w-3.5" />
@@ -221,7 +218,7 @@ export default async function PortalDashboardPage({ params }: { params: Promise<
               {approvedOnboardingCount} of {project.onboardingItem.length} items verified
             </span>
             <Link
-              href={`/portal/${token}/onboarding`}
+              href="/portal/onboarding"
               className="text-zinc-400 hover:text-white transition-colors"
             >
               Open checklist →
@@ -240,7 +237,7 @@ export default async function PortalDashboardPage({ params }: { params: Promise<
               <span className="text-xs font-semibold text-zinc-300">Financial Snapshot</span>
             </div>
             <Link
-              href={`/portal/${token}/payments`}
+              href="/portal/payments"
               className="text-xs text-zinc-500 hover:text-white transition-colors"
             >
               Invoices →

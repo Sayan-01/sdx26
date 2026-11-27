@@ -182,7 +182,7 @@ export async function createClientChangeRequest(data: {
     });
 
     revalidatePath(`/dashboard/projects/${clientSession.projectId}/scope`);
-    revalidatePath(`/portal/${clientSession.token}/scope`);
+    revalidatePath("/portal/scope");
     return { success: true, request };
   } catch (error) {
     console.error("Error creating client change request:", error);
@@ -322,8 +322,8 @@ export async function respondToChangeRequestByClient(data: {
 
       revalidatePath(`/dashboard/projects/${request.projectId}/scope`);
       revalidatePath(`/dashboard/projects/${request.projectId}/milestones`);
-      revalidatePath(`/portal/${clientSession.token}/scope`);
-      revalidatePath(`/portal/${clientSession.token}/milestones`);
+      revalidatePath("/portal/scope");
+      revalidatePath("/portal/milestones");
       return { success: true, ...result };
     }
 
@@ -348,7 +348,7 @@ export async function respondToChangeRequestByClient(data: {
       });
 
       revalidatePath(`/dashboard/projects/${request.projectId}/scope`);
-      revalidatePath(`/portal/${clientSession.token}/scope`);
+      revalidatePath("/portal/scope");
       return { success: true, request: updated };
     }
 
@@ -373,7 +373,7 @@ export async function respondToChangeRequestByClient(data: {
       });
 
       revalidatePath(`/dashboard/projects/${request.projectId}/scope`);
-      revalidatePath(`/portal/${clientSession.token}/scope`);
+      revalidatePath("/portal/scope");
       return { success: true, request: updated };
     }
 
@@ -453,9 +453,7 @@ export async function cancelChangeRequest(requestId: string, reason?: string) {
     });
 
     revalidatePath(`/dashboard/projects/${existing.projectId}/scope`);
-    if (clientSession?.token) {
-      revalidatePath(`/portal/${clientSession.token}/scope`);
-    }
+    revalidatePath("/portal/scope");
 
     return { success: true, request: updated };
   } catch (error) {
