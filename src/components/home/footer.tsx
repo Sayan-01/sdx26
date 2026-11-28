@@ -38,17 +38,12 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <Logo fullName={true} />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              The professional workspace for modern agencies and their clients.
-              Built to scale your collaboration.
-            </p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">The professional workspace for modern agencies and their clients. Built to scale your collaboration.</p>
           </div>
           <div className="grid grid-cols-3 gap-8 lg:col-span-7">
             {cols.map((c) => (
               <div key={c.title}>
-                <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-                  {c.title}
-                </div>
+                <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{c.title}</div>
                 <ul className="mt-4 space-y-2.5">
                   {c.links.map((item) => (
                     <li key={item.label}>
@@ -66,23 +61,23 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <span>© 2026 SDX26 Inc. All rights reserved.</span>
-          <div className="flex items-center gap-4">
+          <span>© 2026 SDX26 Inc. All rights reserved. @Sayan_Das</span>
+          <div className="flex items-center gap-4 w-full justify-center">
             <Link
-              href="https://x.com"
+              href="https://x.com/sayandas_dev"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="X (formerly Twitter)"
-              className="text-muted-foreground transition-colors hover:text-foreground"
+              className="text-muted-foreground transition-colors hover:text-foreground border rounded-full p-2 border-zinc-700"
             >
               <Twitter className="h-4 w-4" />
             </Link>
             <Link
-              href="https://linkedin.com"
+              href="https://www.linkedin.com/in/sayandas-s1/"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="LinkedIn"
-              className="text-muted-foreground transition-colors hover:text-foreground"
+              className="text-muted-foreground transition-colors hover:text-foreground border rounded-full p-2 border-zinc-700"
             >
               <Linkedin className="h-4 w-4" />
             </Link>

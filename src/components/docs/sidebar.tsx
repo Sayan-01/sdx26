@@ -10,7 +10,7 @@ export default function DocsSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 shrink-0 hidden lg:block sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto box border-r border-zinc-800/50 py-8 px-6 scrollbar-hide">
+    <aside className="w-64 shrink-0 hidden lg:block sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto box border-r border-zinc-800/50 py-8 px-6 pb-32 scrollbar-hide">
       <div className="space-y-8">
         {DOCS_DATA.map((category) => (
           <div key={category.title} className="space-y-3">
