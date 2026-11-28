@@ -62,7 +62,7 @@ export default function Footer() {
         </div>
         <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>© 2026 SDX26 Inc. All rights reserved. @Sayan_Das</span>
-          <div className="flex items-center gap-4 w-full justify-center">
+          <div className="flex items-center gap-4 max-sm:w-full justify-center">
             <Link
               href="https://x.com/sayandas_dev"
               target="_blank"
@@ -73,7 +73,7 @@ export default function Footer() {
               <Twitter className="h-4 w-4" />
             </Link>
             <Link
-              href="https://www.linkedin.com/in/sayandas-s1/"
+              href="https://www.linkedin.com/company/sdx26/"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="LinkedIn"
