@@ -306,6 +306,7 @@ model Payment {
   gatewayCustomerId String?
   invoiceUrl        String?
   receiptUrl        String?
+  rejectionReason   String?
   paidAt            DateTime?
   createdAt         DateTime       @default(now())
   milestone         Milestone      @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
@@ -459,7 +460,9 @@ enum FileStatus {
 
 enum PaymentStatus {
   PENDING
+  CLIENT_REPORTED
   PAID
+  REJECTED
 }
 
 enum PaymentMethod {
@@ -473,6 +476,9 @@ enum NotificationType {
   FILE_UPLOADED
   MILESTONE_APPROVED
   PAYMENT_DUE
+  PAYMENT_REPORTED
+  PAYMENT_REJECTED
+  DELIVERABLE_UNLOCKED
   REVISION_REQUESTED
   NEW_MESSAGE
   ONBOARDING_ITEM

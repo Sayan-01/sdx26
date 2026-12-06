@@ -32,6 +32,8 @@ import {
   approvePortalMilestone,
 } from "./actions";
 import { createPortalCheckout } from "../payments/actions";
+import ReportPaymentModal from "../_components/report-payment-modal";
+import PayNoticeButton from "../_components/pay-notice-button";
 
 type TaskAssignee = {
   id: string;
@@ -111,6 +113,7 @@ export default function PortalMilestonesClient({
 }: PortalMilestonesClientProps) {
   const router = useRouter();
   const [milestones, setMilestones] = useState<Milestone[]>(initialMilestones);
+  const [reportTarget, setReportTarget] = useState<Milestone | null>(null);
 
   React.useEffect(() => {
     setMilestones(initialMilestones);
@@ -325,12 +328,14 @@ export default function PortalMilestonesClient({
               const isExpanded = !!expandedMilestones[m.id];
               const currentTab = getActiveTab(m.id);
               const progress = calculateProgress(m);
-              const isPaid = m.status === "PAID";
+              const isPaid = m.status === "PAID" || m.payments?.status === "PAID";
+              const isClientReported = m.payments?.status === "CLIENT_REPORTED";
+              const isPaymentRejected = m.payments?.status === "REJECTED";
               const isApproved = m.status === "APPROVED";
               const isInReview = m.status === "IN_REVIEW";
               const isInProgress = m.status === "IN_PROGRESS";
               const canApprove = isInReview;
-              const canPay = (isApproved || isInReview) && !isPaid && (m.amount || 0) > 0;
+              const canPay = (isApproved || isInReview) && !isPaid && !isClientReported && (m.amount || 0) > 0;
 
               return (
                 <div
@@ -459,20 +464,31 @@ export default function PortalMilestonesClient({
                         )}
 
                         {/* Pay Milestone Button */}
+                        {isClientReported && (
+                          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                            Payment Verifying
+                          </span>
+                        )}
+
                         {canPay && (
-                          <Button
-                            size="sm"
-                            disabled={paying[m.id]}
-                            onClick={() => handlePay(m)}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5 font-semibold"
-                          >
-                            {paying[m.id] ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <CreditCard className="h-3.5 w-3.5" />
-                            )}
-                            Pay Milestone
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setReportTarget(m)}
+                              className="border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs h-8 gap-1.5 font-semibold"
+                            >
+                              {isPaymentRejected ? "Report Again" : "I Have Paid"}
+                            </Button>
+                            <PayNoticeButton
+                              milestoneTitle={m.title}
+                              amount={Number(m.amount || 0)}
+                              label="Pay Milestone"
+                              showIcon
+                              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5 font-semibold"
+                              onReportPaid={() => setReportTarget(m)}
+                            />
+                          </>
                         )}
 
                         {/* Expand/Collapse Toggle */}
@@ -779,6 +795,27 @@ export default function PortalMilestonesClient({
             </div>
           )}
         </div>
+
+      {reportTarget && (
+        <ReportPaymentModal
+          open={!!reportTarget}
+          onOpenChange={(open) => !open && setReportTarget(null)}
+          projectId={reportTarget.projectId}
+          milestoneId={reportTarget.id}
+          milestoneTitle={reportTarget.title}
+          amount={Number(reportTarget.amount || 0)}
+          rejectionReason={reportTarget.payments?.rejectionReason}
+          onSuccess={(payment) => {
+            setMilestones((prev) =>
+              prev.map((m) =>
+                m.id === reportTarget.id
+                  ? { ...m, payments: { ...(m.payments || {}), ...payment, rejectionReason: null } }
+                  : m
+              )
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

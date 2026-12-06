@@ -18,7 +18,8 @@ import {
   Video,
   GitBranch,
   ArrowUpRight,
-  Milestone as MilestoneIcon
+  Milestone as MilestoneIcon,
+  Lock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +71,13 @@ export default function PortalFilesClient({ token, rawFiles }: { token?: string;
     const sizeInBytes = file.fileVersions?.[0]?.fileSizeBytes ? Number(file.fileVersions[0].fileSizeBytes) : 0;
     const isLinkType = (file.fileType || "").toLowerCase().startsWith("link");
     const activeUrl = file.url || file.fileUrl || "";
+    const hasMilestone = !!file.milestone;
+    const isMilestoneCompleted =
+      file.milestone?.status === "APPROVED" || file.milestone?.status === "PAID";
+    const isPaymentPaid =
+      file.milestone?.payments?.status === "PAID" ||
+      (!file.milestone?.payments && file.milestone?.status === "PAID");
+    const isLocked = hasMilestone && (!isMilestoneCompleted || !isPaymentPaid);
 
     return {
       id: file.id,
@@ -85,6 +93,7 @@ export default function PortalFilesClient({ token, rawFiles }: { token?: string;
       iconBg: styles.bg,
       iconColor: styles.color,
       isLink: isLinkType,
+      isLocked,
       projectId: file.projectId
     };
   });
@@ -144,15 +153,22 @@ export default function PortalFilesClient({ token, rawFiles }: { token?: string;
                   </div>
                   <div className="space-y-1 flex-grow">
                     <div className="flex flex-wrap items-center gap-3">
-                      <a 
-                        href={file.fileUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="font-semibold text-sm text-zinc-200 group-hover:text-white transition-colors hover:underline flex items-center gap-1.5"
-                      >
-                        <span>{file.name}</span>
-                        {file.isLink && <ArrowUpRight className="size-3 text-zinc-500" />}
-                      </a>
+                      {file.isLocked ? (
+                        <span className="font-semibold text-sm text-zinc-400 flex items-center gap-1.5">
+                          <Lock className="h-3.5 w-3.5 text-amber-400" />
+                          <span>{file.name}</span>
+                        </span>
+                      ) : (
+                        <a 
+                          href={file.isLink ? file.fileUrl : (file.projectId ? `/api/projects/${file.projectId}/files/${file.id}/download` : file.fileUrl)} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="font-semibold text-sm text-zinc-200 group-hover:text-white transition-colors hover:underline flex items-center gap-1.5"
+                        >
+                          <span>{file.name}</span>
+                          {file.isLink && <ArrowUpRight className="size-3 text-zinc-500" />}
+                        </a>
+                      )}
                       <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-800/50 border border-dashboard-border/50 text-[10px] text-zinc-400 font-medium">
                         <History className="h-3 w-3" />v{file.version}
                       </div>
@@ -192,29 +208,45 @@ export default function PortalFilesClient({ token, rawFiles }: { token?: string;
                   </div>
 
                   <div className="flex items-center gap-1">
-                    {file.fileUrl && (
-                      <a href={file.fileUrl} target="_blank" rel="noopener noreferrer">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg"
-                          title={file.isLink ? "Open Link" : "Preview"}
-                        >
-                          {file.isLink ? <ExternalLink className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </Button>
-                      </a>
-                    )}
-                    {file.fileUrl && !file.isLink && (
-                      <a href={file.projectId ? `/api/projects/${file.projectId}/files/${file.id}/download` : file.fileUrl} download>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg"
-                          title="Download"
-                        >
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </a>
+                    {file.isLocked ? (
+                      <div
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-zinc-800/80 text-zinc-400 border border-zinc-700/60 flex items-center gap-1.5"
+                        title="Locked until milestone is completed and payment is verified as PAID"
+                      >
+                        <Lock className="h-3 w-3 text-amber-400" />
+                        Locked
+                      </div>
+                    ) : (
+                      <>
+                        {file.fileUrl && (
+                          <a
+                            href={file.isLink ? file.fileUrl : (file.projectId ? `/api/projects/${file.projectId}/files/${file.id}/download` : file.fileUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg"
+                              title={file.isLink ? "Open Link" : "Preview"}
+                            >
+                              {file.isLink ? <ExternalLink className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </Button>
+                          </a>
+                        )}
+                        {file.fileUrl && !file.isLink && (
+                          <a href={file.projectId ? `/api/projects/${file.projectId}/files/${file.id}/download` : file.fileUrl} download>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg"
+                              title="Download"
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                          </a>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

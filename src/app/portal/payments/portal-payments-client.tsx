@@ -22,10 +22,14 @@ import { format } from "date-fns";
 
 import { createPortalCheckout } from "./actions";
 import { toast } from "sonner";
+import ReportPaymentModal from "../_components/report-payment-modal";
+import PayNoticeButton from "../_components/pay-notice-button";
 
 export default function PortalPaymentsClient({ token, invoices }: { token?: string; invoices: any[] }) {
+  const [invoiceList, setInvoiceList] = React.useState(invoices);
   const [isLoading, setIsLoading] = React.useState(false);
   const [processingId, setProcessingId] = React.useState<string | null>(null);
+  const [reportTarget, setReportTarget] = React.useState<any | null>(null);
 
   const handlePayment = async (inv: any) => {
     try {
@@ -53,7 +57,7 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
     }
   };
 
-  const totalPending = invoices.filter(inv => inv.status === "PENDING").reduce((acc, inv) => acc + Number(inv.amount), 0);
+  const totalPending = invoiceList.filter(inv => inv.status !== "PAID").reduce((acc, inv) => acc + Number(inv.amount), 0);
 
   const handlePayBalance = async () => {
     if (totalPending <= 0) {
@@ -63,18 +67,18 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
     
     // For paying full balance, we can either pay the next pending milestone or create a combined one.
     // For now, let's pay the next pending one to keep it simple and aligned with milestones.
-    const nextInv = invoices.find(inv => inv.status === "PENDING");
+    const nextInv = invoiceList.find(inv => inv.status === "PENDING" || inv.status === "REJECTED");
     if (nextInv) {
       handlePayment(nextInv);
     }
   };
 
   // Calculate Stats
-  const totalValue = invoices.reduce((acc, inv) => acc + Number(inv.amount), 0);
-  const amountSettled = invoices.filter(inv => inv.status === "PAID").reduce((acc, inv) => acc + Number(inv.amount), 0);
-  const pendingBalance = invoices.filter(inv => inv.status === "PENDING").reduce((acc, inv) => acc + Number(inv.amount), 0);
+  const totalValue = invoiceList.reduce((acc, inv) => acc + Number(inv.amount), 0);
+  const amountSettled = invoiceList.filter(inv => inv.status === "PAID").reduce((acc, inv) => acc + Number(inv.amount), 0);
+  const pendingBalance = invoiceList.filter(inv => inv.status !== "PAID").reduce((acc, inv) => acc + Number(inv.amount), 0);
   
-  const pendingInvoices = invoices.filter(inv => inv.status === "PENDING").sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const pendingInvoices = invoiceList.filter(inv => inv.status !== "PAID").sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const nextInvoiceDate = pendingInvoices.length > 0 && pendingInvoices[0].date ? format(new Date(pendingInvoices[0].date), "MMM dd") : "None";
 
   const stats = [
@@ -85,7 +89,7 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
   ];
 
   return (
-    <div className="flex flex-col gap-5 animate-in fade-in duration-700 pb-10 h-full">
+    <div className="flex flex-col gap-5 animate-in fade-in duration-700 h-full">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <DashboardHeading 
           title="Finance & Billing" 
@@ -120,7 +124,7 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 flex-1 min-h-0">
+      <div className="flex-1 min-h-0">
         <DashboardCard
           title="Invoice History"
           icon={<Receipt className="h-4 w-4 text-indigo-400" />}
@@ -132,13 +136,13 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
           }
         >
           <div className="divide-y divide-zinc-800/60 overflow-y-auto box min-h-[300px]">
-            {invoices.length === 0 ? (
+            {invoiceList.length === 0 ? (
                <div className="p-8 text-center text-sm text-zinc-500 flex flex-col items-center justify-center h-full min-h-[300px]">
                  <Receipt className="h-10 w-10 text-zinc-700 mb-4 opacity-50" />
                  <p>No invoices generated yet.</p>
                </div>
             ) : (
-               invoices.map((inv) => (
+               invoiceList.map((inv) => (
                  <div
                    key={inv.id}
                    className="flex w-full hover:bg-zinc-900/50 transition-colors group px-5 py-5 items-center"
@@ -155,16 +159,22 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
                          <h3 className="font-semibold text-zinc-200 group-hover:text-white transition-colors text-sm sm:text-base tracking-tight leading-tight">
                            {inv.title}
                          </h3>
-                         <div className="flex items-center gap-3 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1">
+                         <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-500 font-bold uppercase tracking-widest mt-1">
                            <span>{inv.invoiceId}</span>
                            <span>•</span>
                            <span>{inv.date ? format(new Date(inv.date), "MMM dd, yyyy") : "N/A"}</span>
                            {inv.method && <span>• {inv.method}</span>}
+                           {inv.gatewayPaymentId && <span>• Ref: {inv.gatewayPaymentId}</span>}
                          </div>
+                         {inv.status === "REJECTED" && inv.rejectionReason && (
+                           <p className="text-[11px] text-rose-400 mt-1">
+                             Rejected: {inv.rejectionReason}
+                           </p>
+                         )}
                        </div>
                      </div>
 
-                     <div className="flex items-center justify-between sm:justify-end gap-10 sm:w-auto w-full pl-16 sm:pl-0">
+                     <div className="flex items-center justify-between sm:justify-end gap-6 sm:w-auto w-full pl-16 sm:pl-0">
                        <div className="text-right flex flex-col items-end gap-0.5">
                           <span className="text-lg font-bold text-white tracking-tight">${Number(inv.amount).toLocaleString()}</span>
                           {inv.due && <span className="text-[9px] font-bold text-amber-500 uppercase tracking-widest">{inv.due}</span>}
@@ -172,19 +182,44 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
                        <div className="flex items-center gap-2">
                          <div className={cn(
                            "px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border",
-                           inv.status === "PAID" ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                           inv.status === "PAID"
+                             ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                             : inv.status === "CLIENT_REPORTED"
+                             ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                             : inv.status === "REJECTED"
+                             ? "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                             : "bg-amber-500/10 text-amber-500 border-amber-500/20"
                          )}>
-                           {inv.status}
+                           {inv.status.replace("_", " ")}
                          </div>
-                         {inv.status !== "PAID" ? (
-                           <Button 
-                             size="sm" 
-                             onClick={() => handlePayment(inv)}
-                             disabled={isLoading && processingId === inv.id}
-                             className="h-8 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg shadow-sm text-[10px] uppercase tracking-wider ml-2"
-                           >
-                             {processingId === inv.id ? "..." : "Pay Now"}
-                           </Button>
+                         {inv.status === "PENDING" || inv.status === "REJECTED" ? (
+                           <>
+                             <Button
+                               size="sm"
+                               variant="outline"
+                               onClick={() => setReportTarget(inv)}
+                               className="h-8 px-3 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold rounded-lg text-[10px] uppercase tracking-wider"
+                             >
+                               {inv.status === "REJECTED" ? "Report Again" : "I Have Paid"}
+                             </Button>
+                             <PayNoticeButton
+                               milestoneTitle={inv.title}
+                               amount={Number(inv.amount || 0)}
+                               label="Pay Now"
+                               onReportPaid={() => setReportTarget(inv)}
+                             />
+                           </>
+                         ) : inv.status === "CLIENT_REPORTED" ? (
+                           inv.receiptUrl ? (
+                             <a
+                               href={inv.receiptUrl}
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               className="text-[10px] font-semibold text-indigo-400 hover:underline px-2"
+                             >
+                               View Slip
+                             </a>
+                           ) : null
                          ) : (
                            <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-600 hover:text-zinc-300" disabled={!inv.invoiceUrl}>
                               <Download className="h-4 w-4" />
@@ -199,46 +234,34 @@ export default function PortalPaymentsClient({ token, invoices }: { token?: stri
           </div>
         </DashboardCard>
 
-        <div className="flex flex-col gap-5 lg:col-span-1">
-          <DashboardCard title="Saved Wallet" icon={<CreditCard className="h-4 w-4 text-indigo-400" />}>
-             <div className="p-5 flex flex-col gap-4">
-                <Card className="bg-[#151518] shadow-none border-dashboard-border/60 p-6 space-y-6">
-                   <div className="flex items-center justify-between">
-                      <div className="w-10 h-7 bg-zinc-800 rounded-md border border-dashboard-border/30 flex items-center justify-center">
-                         <div className="w-5 h-2 bg-zinc-700 rounded-sm" />
-                      </div>
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                   </div>
-                   <div className="space-y-1">
-                      <p className="font-mono text-zinc-300 tracking-wider text-sm">•••• •••• •••• 4242</p>
-                      <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">VISA Default • Exp 12/28</p>
-                   </div>
-                   <Button variant="outline" className="w-full text-[10px] font-bold uppercase tracking-widest border-dashboard-border hover:bg-zinc-800 h-9">
-                      Manage Method
-                   </Button>
-                </Card>
-
-                <div className="mt-2 space-y-4">
-                   <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/20 border border-dashboard-border/30">
-                      <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <div>
-                         <p className="text-xs font-bold text-zinc-300">Secure Payments</p>
-                         <p className="text-[10px] text-zinc-500 mt-0.5">All transactions are encrypted with AES-256 standard and PCI certified.</p>
-                      </div>
-                   </div>
-                   <div className="flex items-start gap-3 p-3 rounded-lg bg-zinc-800/20 border border-dashboard-border/30 group cursor-pointer hover:bg-zinc-800/40 transition-colors">
-                      <Building className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
-                      <div className="flex-1">
-                         <p className="text-xs font-bold text-zinc-300">Bank Transfer</p>
-                         <p className="text-[10px] text-zinc-500 mt-0.5">Pay via SEPA, SWIFT or domestic ACH. View instructions.</p>
-                      </div>
-                      <ArrowUpRight className="h-3 w-3 text-zinc-700 group-hover:text-zinc-500 transition-colors" />
-                   </div>
-                </div>
-             </div>
-          </DashboardCard>
-        </div>
       </div>
+
+      {reportTarget && (
+        <ReportPaymentModal
+          open={!!reportTarget}
+          onOpenChange={(open) => !open && setReportTarget(null)}
+          projectId={reportTarget.projectId}
+          milestoneId={reportTarget.milestoneId}
+          milestoneTitle={reportTarget.title}
+          amount={Number(reportTarget.amount || 0)}
+          rejectionReason={reportTarget.rejectionReason}
+          onSuccess={(payment) => {
+            setInvoiceList((prev) =>
+              prev.map((inv) =>
+                inv.milestoneId === reportTarget.milestoneId
+                  ? {
+                      ...inv,
+                      status: payment.status,
+                      gatewayPaymentId: payment.gatewayPaymentId,
+                      receiptUrl: payment.receiptUrl,
+                      rejectionReason: undefined,
+                    }
+                  : inv
+              )
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

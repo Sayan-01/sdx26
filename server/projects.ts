@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from "@/lib/db";
-import { sendPortalUrl } from "@/lib/sendPortalUrl";
+import { sendPortalUrl, sendDeliverableUnlockedEmail, sendPaymentRejectedEmail } from "@/lib/sendPortalUrl";
 import { auth } from "../auth";
 import { getAgencyLimits, checkStorageLimit } from "@/lib/planLimits";
 import { revalidatePath } from "next/cache";
@@ -314,13 +314,13 @@ async function getProjectAccess(sessionUserId: string, projectId: string) {
     canManageMilestones: isOwner,
     canManageTasks: isOwner || isMember,
     canPostMessages: isOwner || isMember,
-    effectiveRole: (isOwner ? "OWNER" : (projectMember?.role || "MEMBER")) as "OWNER" | "MEMBER" | "VIEWER",
+    effectiveRole: (isOwner ? "OWNER" : projectMember?.role || "MEMBER") as "OWNER" | "MEMBER" | "VIEWER",
   };
 }
 
 export const updateProject = async (
   projectId: string,
-  statusOrData: "ACTIVE" | "PENDING" | "ON_HOLD" | "COMPLETED" | "ARCHIVED" | { status: "ACTIVE" | "PENDING" | "ON_HOLD" | "COMPLETED" | "ARCHIVED" }
+  statusOrData: "ACTIVE" | "PENDING" | "ON_HOLD" | "COMPLETED" | "ARCHIVED" | { status: "ACTIVE" | "PENDING" | "ON_HOLD" | "COMPLETED" | "ARCHIVED" },
 ) => {
   const status = typeof statusOrData === "object" ? statusOrData.status : statusOrData;
   const session = await auth();
@@ -389,7 +389,6 @@ export const updateProject = async (
 
   return { success: true, project: updatedProject };
 };
-
 
 export const getMilestonesByProjectId = async (projectId: string) => {
   const session = await auth();
@@ -471,7 +470,7 @@ export const getMilestonesByProjectId = async (projectId: string) => {
 
   return {
     success: true,
-    milestones,
+    milestones: JSON.parse(JSON.stringify(milestones)),
     userRole: {
       isOwner: access.isOwner,
       isMember: access.isMember,
@@ -490,10 +489,7 @@ export const getMilestonesByProjectId = async (projectId: string) => {
   };
 };
 
-export const createMilestone = async (
-  projectId: string,
-  data: { title: string; description?: string; amount: number; dueDate?: Date }
-) => {
+export const createMilestone = async (projectId: string, data: { title: string; description?: string; amount: number; dueDate?: Date }) => {
   const session = await auth();
 
   if (!session?.user?.id) {
@@ -554,7 +550,7 @@ export const updateMilestone = async (
     description?: string;
     amount?: number;
     dueDate?: Date | null;
-  }
+  },
 ) => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
@@ -595,11 +591,7 @@ export const updateMilestone = async (
   }
 };
 
-export const updateMilestoneStatus = async (
-  projectId: string,
-  milestoneId: string,
-  status: MilestoneStatus
-) => {
+export const updateMilestoneStatus = async (projectId: string, milestoneId: string, status: MilestoneStatus) => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
 
@@ -634,6 +626,175 @@ export const updateMilestoneStatus = async (
   } catch (error) {
     console.error(error);
     return { error: "Failed to update milestone status" };
+  }
+};
+
+export const verifyManualPayment = async (projectId: string, milestoneId: string, decision: "PAID" | "REJECTED", reason?: string) => {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+
+  const access = await getProjectAccess(session.user.id, projectId);
+  if (!access || !access.isOwner) {
+    return { error: "Only project owners can verify payments" };
+  }
+
+  if (decision === "REJECTED" && !reason?.trim()) {
+    return { error: "Please provide a reason for rejection" };
+  }
+
+  try {
+    const milestone = await prisma.milestone.findFirst({
+      where: { id: milestoneId, projectId, agencyId: access.agencyId },
+      include: {
+        payments: true,
+        project: {
+          include: {
+            client: { select: { id: true, name: true, email: true } },
+          },
+        },
+      },
+    });
+
+    if (!milestone) {
+      return { error: "Milestone not found" };
+    }
+
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+
+    if (decision === "PAID") {
+      const payment = await prisma.payment.upsert({
+        where: { milestoneId },
+        create: {
+          agencyId: access.agencyId,
+          milestoneId,
+          amount: milestone.amount || 0,
+          status: "PAID",
+          paymentMethod: "MANUAL",
+          paidAt: new Date(),
+        },
+        update: {
+          status: "PAID",
+          paidAt: new Date(),
+          rejectionReason: null,
+        },
+      });
+
+      const updatedMilestone = await prisma.milestone.update({
+        where: { id: milestoneId },
+        data: { status: "PAID" },
+      });
+
+      // Step 9: Notify client that deliverable is unlocked
+      await prisma.notification.create({
+        data: {
+          agencyId: access.agencyId,
+          projectId,
+          recipientClientId: milestone.project.clientId,
+          type: "DELIVERABLE_UNLOCKED",
+          title: "Deliverable unlocked",
+          body: `Your payment for "${milestone.title}" has been verified. Deliverables are now unlocked for download.`,
+          entityType: "MILESTONE",
+          entityId: milestoneId,
+        },
+      });
+
+      await prisma.activityLog.create({
+        data: {
+          agencyId: access.agencyId,
+          projectId,
+          actorUserId: session.user.id,
+          action: `verified payment for milestone "${milestone.title}" — deliverable unlocked`,
+          entityType: "PAYMENT",
+          entityId: payment.id,
+        },
+      });
+
+      if (milestone.project.client?.email) {
+        await sendDeliverableUnlockedEmail({
+          email: milestone.project.client.email,
+          clientName: milestone.project.client.name || "Client",
+          projectName: milestone.project.name,
+          milestoneTitle: milestone.title,
+          portalFilesUrl: `${baseUrl}/portal/files`,
+        });
+      }
+
+      revalidatePath(`/dashboard/projects/${projectId}/milestones`);
+      revalidatePath(`/dashboard/projects/${projectId}`);
+      revalidatePath("/portal/milestones");
+      revalidatePath("/portal/payments");
+      revalidatePath("/portal/files");
+
+      return {
+        success: true,
+        milestone: updatedMilestone,
+        payment: { ...payment, amount: Number(payment.amount) },
+      };
+    } else {
+      const trimmedReason = reason!.trim();
+      const payment = await prisma.payment.upsert({
+        where: { milestoneId },
+        create: {
+          agencyId: access.agencyId,
+          milestoneId,
+          amount: milestone.amount || 0,
+          status: "REJECTED",
+          paymentMethod: "MANUAL",
+          rejectionReason: trimmedReason,
+        },
+        update: {
+          status: "REJECTED",
+          rejectionReason: trimmedReason,
+        },
+      });
+
+      await prisma.notification.create({
+        data: {
+          agencyId: access.agencyId,
+          projectId,
+          recipientClientId: milestone.project.clientId,
+          type: "PAYMENT_REJECTED",
+          title: "Payment verification failed",
+          body: `Your payment report for "${milestone.title}" was rejected: ${trimmedReason}. You can submit again.`,
+          entityType: "PAYMENT",
+          entityId: payment.id,
+        },
+      });
+
+      await prisma.activityLog.create({
+        data: {
+          agencyId: access.agencyId,
+          projectId,
+          actorUserId: session.user.id,
+          action: `rejected payment report for milestone "${milestone.title}" (${trimmedReason})`,
+          entityType: "PAYMENT",
+          entityId: payment.id,
+        },
+      });
+
+      if (milestone.project.client?.email) {
+        await sendPaymentRejectedEmail({
+          email: milestone.project.client.email,
+          clientName: milestone.project.client.name || "Client",
+          projectName: milestone.project.name,
+          milestoneTitle: milestone.title,
+          reason: trimmedReason,
+          portalPaymentsUrl: `${baseUrl}/portal/payments`,
+        });
+      }
+
+      revalidatePath(`/dashboard/projects/${projectId}/milestones`);
+      revalidatePath("/portal/milestones");
+      revalidatePath("/portal/payments");
+
+      return {
+        success: true,
+        payment: { ...payment, amount: Number(payment.amount) },
+      };
+    }
+  } catch (error) {
+    console.error("Verify manual payment error:", error);
+    return { error: "Failed to verify payment" };
   }
 };
 
@@ -686,7 +847,7 @@ export const createTask = async (
     priority: "LOW" | "MEDIUM" | "HIGH";
     milestoneId: string;
     assigneeId?: string;
-  }
+  },
 ) => {
   const session = await auth();
 
@@ -743,11 +904,7 @@ export const createTask = async (
   }
 };
 
-export const updateTaskStatus = async (
-  projectId: string,
-  taskId: string,
-  status: TaskStatus
-) => {
+export const updateTaskStatus = async (projectId: string, taskId: string, status: TaskStatus) => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
 
@@ -801,7 +958,7 @@ export const updateTask = async (
     priority?: TaskPriority;
     assigneeId?: string | null;
     milestoneId?: string;
-  }
+  },
 ) => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
@@ -888,11 +1045,7 @@ export const deleteTask = async (projectId: string, taskId: string) => {
   }
 };
 
-export const createMilestoneMessage = async (
-  projectId: string,
-  milestoneId: string,
-  content: string
-) => {
+export const createMilestoneMessage = async (projectId: string, milestoneId: string, content: string) => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
 
@@ -1074,6 +1227,12 @@ export const getPortalFilesByProjectId = async (projectId: string, agencyId: str
         milestone: {
           select: {
             title: true,
+            status: true,
+            payments: {
+              select: {
+                status: true,
+              },
+            },
           },
         },
         fileVersions: {
@@ -1283,7 +1442,7 @@ export const addFileVersion = async (
     changeNote?: string;
     fileId?: string;
     filePath?: string;
-  }
+  },
 ) => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
@@ -1461,11 +1620,7 @@ export const deleteFile = async (fileId: string, projectId: string) => {
   }
 };
 
-export const updateFileStatus = async (
-  fileId: string,
-  projectId: string,
-  status: "UPLOADED" | "UNDER_REVIEW" | "APPROVED" | "REVISION_REQUESTED"
-) => {
+export const updateFileStatus = async (fileId: string, projectId: string, status: "UPLOADED" | "UNDER_REVIEW" | "APPROVED" | "REVISION_REQUESTED") => {
   const session = await auth();
   if (!session?.user?.id) return { error: "Unauthorized" };
 
@@ -1487,4 +1642,81 @@ export const updateFileStatus = async (
     console.error("Failed to update status:", error);
     return { error: "Failed to update status" };
   }
+};
+
+
+
+export const getClientProject = async (projectId: string, agencyId: string, clientId: string ) => {
+  
+
+  const project = await prisma.project.findFirst({
+    where: {
+      id: projectId,
+      agencyId: agencyId,
+      clientId: clientId,
+    },
+    include: {
+      client: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          avatarUrl: true,
+        },
+      },
+      milestones: {
+        include: {
+          payments: true,
+          tasks: {
+            include: {
+              assignee: {
+                select: {
+                  id: true,
+                  name: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+            orderBy: {
+              createdAt: "asc",
+            },
+          },
+          messages: {
+            include: {
+              senderUser: {
+                select: {
+                  id: true,
+                  name: true,
+                  avatarUrl: true,
+                  role: true,
+                },
+              },
+              senderClient: {
+                select: {
+                  id: true,
+                  name: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+            orderBy: {
+              createdAt: "asc",
+            },
+          },
+        },
+        orderBy: {
+          orderIndex: "asc",
+        },
+      },
+    },
+  });
+
+  if (!project) {
+    return { error: "Project not found" };
+  }
+
+  return {
+    success: true,
+    project,
+  };
 };

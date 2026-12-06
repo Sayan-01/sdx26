@@ -46,7 +46,7 @@ export default auth(async (req) => {
   }
 
   //S3: public route
-  const PUBLIC_ROUTES = ["/auth/login", "/auth/register", "/portal", "/api/auth", "/invite", "/api/webhook", "/docs"];
+  const PUBLIC_ROUTES = ["/auth/login", "/auth/register", "/portal", "/api/auth", "/api/internal", "/api/imagekit", "/api/projects", "/invite", "/api/webhook", "/docs"];
   const isPublicRoute = pathname === "/" || PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
 
   //S4: Authentication check

@@ -17,6 +17,7 @@ export async function GET(
 
     // 1. Authorize: Check Agency user or Client
     let isAuthorized = false;
+    let isClient = false;
 
     const userSession = await auth();
     if (userSession?.user?.id) {
@@ -38,6 +39,7 @@ export async function GET(
       const clientSession = await getClientSession();
       if (clientSession?.projectId === projectId) {
         isAuthorized = true;
+        isClient = true;
       }
     }
 
@@ -52,6 +54,11 @@ export async function GET(
     const file = await prisma.file.findFirst({
       where: { id: fileId, projectId },
       include: {
+        milestone: {
+          include: {
+            payments: true,
+          },
+        },
         fileVersions: {
           orderBy: { versionNumber: "desc" },
         },
@@ -60,6 +67,25 @@ export async function GET(
 
     if (!file) {
       return NextResponse.json({ error: "File not found." }, { status: 404 });
+    }
+
+    // Step 8: Server-side deliverable unlock check on every client download request
+    if (isClient && file.milestone) {
+      const isMilestoneCompleted =
+        file.milestone.status === "APPROVED" || file.milestone.status === "PAID";
+      const isPaymentPaid =
+        file.milestone.payments?.status === "PAID" ||
+        (!file.milestone.payments && file.milestone.status === "PAID");
+
+      if (!isMilestoneCompleted || !isPaymentPaid) {
+        return NextResponse.json(
+          {
+            error:
+              "Deliverable is locked. Milestone must be completed and payment verified as PAID.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // Determine target URL and filename

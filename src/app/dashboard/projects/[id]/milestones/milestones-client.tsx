@@ -30,32 +30,12 @@ import { cn } from "@/lib/utils";
 import { format, formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AddMilestoneButton } from "./add-milestone-button";
 import EditMilestoneModal from "./edit-milestone-modal";
 import CreateMilestoneTaskModal from "./create-milestone-task-modal";
-import {
-  updateMilestoneStatus,
-  deleteMilestone,
-  updateTaskStatus,
-  deleteTask,
-  createMilestoneMessage,
-  deleteMilestoneMessage,
-} from "@server/projects";
+import { updateMilestoneStatus, verifyManualPayment, deleteMilestone, updateTaskStatus, deleteTask, createMilestoneMessage, deleteMilestoneMessage } from "@server/projects";
 import { MilestoneStatus, TaskStatus, TaskPriority } from "@/generated/prisma";
 
 type TaskAssignee = {
@@ -150,10 +130,7 @@ type Props = {
   currentUserId: string;
 };
 
-const statusConfig: Record<
-  MilestoneStatus,
-  { label: string; badgeClass: string; dotClass: string }
-> = {
+const statusConfig: Record<MilestoneStatus, { label: string; badgeClass: string; dotClass: string }> = {
   PENDING: {
     label: "Pending",
     badgeClass: "bg-zinc-800/60 text-zinc-400 border-zinc-700/50 hover:bg-zinc-800",
@@ -189,13 +166,7 @@ const items: { label: string; value: MilestoneStatus; ownerOnly?: boolean }[] = 
   { label: "Paid", value: "PAID", ownerOnly: true },
 ];
 
-export default function MilestonesClient({
-  projectId,
-  initialMilestones,
-  userRole,
-  teamMembers,
-  currentUserId,
-}: Props) {
+export default function MilestonesClient({ projectId, initialMilestones, userRole, teamMembers, currentUserId }: Props) {
   const router = useRouter();
   const [milestones, setMilestones] = useState<MilestoneItem[]>(initialMilestones);
 
@@ -209,9 +180,7 @@ export default function MilestonesClient({
     const map: Record<string, boolean> = {};
     if (initialMilestones.length > 0) {
       // expand first non-completed, or first one
-      const activeIdx = initialMilestones.findIndex(
-        (m) => m.status !== "APPROVED" && m.status !== "PAID"
-      );
+      const activeIdx = initialMilestones.findIndex((m) => m.status !== "APPROVED" && m.status !== "PAID");
       const target = activeIdx >= 0 ? initialMilestones[activeIdx] : initialMilestones[0];
       if (target) map[target.id] = true;
     }
@@ -232,6 +201,44 @@ export default function MilestonesClient({
   // Inline loading states
   const [statusLoading, setStatusLoading] = useState<Record<string, boolean>>({});
   const [taskToggling, setTaskToggling] = useState<Record<string, boolean>>({});
+  const [paymentVerifying, setPaymentVerifying] = useState<Record<string, boolean>>({});
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+
+  const handleVerifyPayment = async (milestoneId: string, decision: "PAID" | "REJECTED", reason?: string) => {
+    setPaymentVerifying((prev) => ({ ...prev, [milestoneId]: true }));
+    const res = await verifyManualPayment(projectId, milestoneId, decision, reason);
+    setPaymentVerifying((prev) => ({ ...prev, [milestoneId]: false }));
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+
+    if (decision === "PAID") {
+      toast.success("Payment verified & deliverables unlocked!");
+      setMilestones((prev) => prev.map((m) => (m.id === milestoneId ? { ...m, status: "PAID", payments: { ...(m.payments || {}), status: "PAID" } } : m)));
+    } else {
+      toast.success("Payment rejected. Client has been notified.");
+      setRejectingId(null);
+      setRejectReason("");
+      setMilestones((prev) =>
+        prev.map((m) =>
+          m.id === milestoneId
+            ? {
+                ...m,
+                payments: {
+                  ...(m.payments || {}),
+                  status: "REJECTED",
+                  rejectionReason: reason,
+                },
+              }
+            : m,
+        ),
+      );
+    }
+    router.refresh();
+  };
 
   const toggleExpand = (milestoneId: string) => {
     setExpandedMilestones((prev) => ({
@@ -267,9 +274,7 @@ export default function MilestonesClient({
   const handleStatusChange = async (milestoneId: string, newStatus: MilestoneStatus) => {
     setStatusLoading((prev) => ({ ...prev, [milestoneId]: true }));
     // Optimistic update
-    setMilestones((prev) =>
-      prev.map((m) => (m.id === milestoneId ? { ...m, status: newStatus } : m))
-    );
+    setMilestones((prev) => prev.map((m) => (m.id === milestoneId ? { ...m, status: newStatus } : m)));
 
     const res = await updateMilestoneStatus(projectId, milestoneId, newStatus);
     setStatusLoading((prev) => ({ ...prev, [milestoneId]: false }));
@@ -317,7 +322,7 @@ export default function MilestonesClient({
           ...m,
           tasks: m.tasks.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t)),
         };
-      })
+      }),
     );
 
     const res = await updateTaskStatus(projectId, task.id, nextStatus);
@@ -327,9 +332,7 @@ export default function MilestonesClient({
       toast.error(res.error);
       router.refresh();
     } else {
-      toast.success(
-        nextStatus === "COMPLETED" ? "Task marked complete" : "Task marked pending"
-      );
+      toast.success(nextStatus === "COMPLETED" ? "Task marked complete" : "Task marked pending");
       router.refresh();
     }
   };
@@ -345,7 +348,7 @@ export default function MilestonesClient({
           ...m,
           tasks: m.tasks.filter((t) => t.id !== taskId),
         };
-      })
+      }),
     );
 
     const res = await deleteTask(projectId, taskId);
@@ -380,7 +383,7 @@ export default function MilestonesClient({
               ...m,
               messages: [...m.messages, res.message as any],
             };
-          })
+          }),
         );
       }
       router.refresh();
@@ -401,7 +404,7 @@ export default function MilestonesClient({
             ...m,
             messages: m.messages.filter((msg) => msg.id !== messageId),
           };
-        })
+        }),
       );
       router.refresh();
     }
@@ -410,13 +413,8 @@ export default function MilestonesClient({
   // Aggregate project statistics
   const totalBudget = milestones.reduce((sum, m) => sum + (m.amount || 0), 0);
   const totalTasks = milestones.reduce((sum, m) => sum + (m.tasks?.length || 0), 0);
-  const completedTasks = milestones.reduce(
-    (sum, m) => sum + (m.tasks?.filter((t) => t.status === "COMPLETED").length || 0),
-    0
-  );
-  const completedMilestones = milestones.filter(
-    (m) => m.status === "APPROVED" || m.status === "PAID"
-  ).length;
+  const completedTasks = milestones.reduce((sum, m) => sum + (m.tasks?.filter((t) => t.status === "COMPLETED").length || 0), 0);
+  const completedMilestones = milestones.filter((m) => m.status === "APPROVED" || m.status === "PAID").length;
 
   return (
     <div className="flex flex-col gap-5 animate-in fade-in duration-500 h-full">
@@ -424,9 +422,7 @@ export default function MilestonesClient({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-xl font-bold tracking-tight text-white">
-              Milestones, Tasks & Discussions
-            </h2>
+            <h2 className="text-xl font-bold tracking-tight text-white">Milestones, Tasks & Discussions</h2>
             {/* Dynamic Role Badge */}
             {userRole.isOwner ? (
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs font-semibold shadow-xs">
@@ -453,7 +449,10 @@ export default function MilestonesClient({
         {/* Action Button for Owners */}
         <div className="flex items-center gap-3">
           {userRole.canManageMilestones && (
-            <AddMilestoneButton projectId={projectId} label="New Milestone" />
+            <AddMilestoneButton
+              projectId={projectId}
+              label="New Milestone"
+            />
           )}
         </div>
       </div>
@@ -492,9 +491,7 @@ export default function MilestonesClient({
             <DollarSign className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">
-              ${totalBudget.toLocaleString()}
-            </span>
+            <span className="text-2xl font-bold text-white">${totalBudget.toLocaleString()}</span>
             <span className="text-xs text-zinc-500">USD</span>
           </div>
         </Card>
@@ -505,9 +502,7 @@ export default function MilestonesClient({
             <MessageSquare className="h-4 w-4 text-amber-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-white">
-              {milestones.reduce((acc, m) => acc + (m.messages?.length || 0), 0)}
-            </span>
+            <span className="text-2xl font-bold text-white">{milestones.reduce((acc, m) => acc + (m.messages?.length || 0), 0)}</span>
             <span className="text-xs text-zinc-500">comments</span>
           </div>
         </Card>
@@ -520,8 +515,7 @@ export default function MilestonesClient({
             const isExpanded = !!expandedMilestones[milestone.id];
             const currentTab = getActiveTab(milestone.id);
             const progress = calculateMilestoneProgress(milestone);
-            const isCompleted =
-              milestone.status === "APPROVED" || milestone.status === "PAID";
+            const isCompleted = milestone.status === "APPROVED" || milestone.status === "PAID";
             const isInReview = milestone.status === "IN_REVIEW";
             const isInProgress = milestone.status === "IN_PROGRESS";
             const currentConfig = statusConfig[milestone.status] || statusConfig.PENDING;
@@ -529,42 +523,31 @@ export default function MilestonesClient({
             return (
               <div
                 key={milestone.id}
-                className={cn(
-                  "border border-dashboard-border rounded-xl bg-[#151518] transition-all duration-300 overflow-hidden shadow-xs",
-                )}
+                className={cn("border border-dashboard-border rounded-xl bg-[#151518] transition-all duration-300 overflow-hidden shadow-xs")}
               >
                 {/* Milestone Primary Header */}
-                <div className="p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+                <div className={cn("p-5 w-full justify-between gap-5", (milestone as any).payments?.status === "CLIENT_REPORTED" ?  "grid col-span-2": "flex ")}>
                   <div className="flex items-center gap-5 flex-1 min-w-0">
                     {/* Stage number badge */}
-                    <div
-                      className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border mt-0.5",
-                        currentConfig.badgeClass
-                      )}
-                    >
+                    <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 border mt-0.5", currentConfig.badgeClass)}>
                       {isCompleted ? <CheckCircle className="h-5 w-5" /> : index + 1}
                     </div>
 
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <h3 className="text-base font-bold text-zinc-100 truncate">
-                          {milestone.title}
-                        </h3>
+                        <h3 className="text-base font-bold text-zinc-100 truncate">{milestone.title}</h3>
 
                         {/* Status dropdown or badge */}
                         {userRole.isOwner || userRole.isMember ? (
                           <Select
                             value={milestone.status}
-                            onValueChange={(val) =>
-                              handleStatusChange(milestone.id, val as MilestoneStatus)
-                            }
+                            onValueChange={(val) => handleStatusChange(milestone.id, val as MilestoneStatus)}
                             disabled={statusLoading[milestone.id]}
                           >
                             <SelectTrigger
                               className={cn(
                                 "px-2 pr-1 !h-7 rounded-md border text-[9px] font-bold uppercase tracking-wider transition-colors gap-1.5 cursor-pointer shadow-none",
-                                currentConfig.badgeClass
+                                currentConfig.badgeClass,
                               )}
                             >
                               {statusLoading[milestone.id] ? (
@@ -581,12 +564,7 @@ export default function MilestonesClient({
                             <SelectContent className="bg-[#19191b] ring-zinc-600 text-zinc-200 -mt-0.5">
                               <SelectGroup>
                                 {items
-                                  .filter(
-                                    (item) =>
-                                      !item.ownerOnly ||
-                                      userRole.isOwner ||
-                                      item.value === milestone.status
-                                  )
+                                  .filter((item) => !item.ownerOnly || userRole.isOwner || item.value === milestone.status)
                                   .map((item) => {
                                     const config = statusConfig[item.value];
                                     return (
@@ -595,13 +573,8 @@ export default function MilestonesClient({
                                         value={item.value}
                                         className="text-xs cursor-pointer focus:bg-zinc-800 focus:text-white"
                                       >
-                                        <span className="flex items-center gap-1.5">
-                                          <span
-                                            className={cn(
-                                              "w-1.5 h-1.5 rounded-full",
-                                              config.dotClass
-                                            )}
-                                          />
+                                        <span className="flex items-center gap-1.5 text-white">
+                                          <span className={cn("w-1.5 h-1.5 rounded-full", config.dotClass)} />
                                           <span className="">{item.label}</span>
                                         </span>
                                       </SelectItem>
@@ -611,24 +584,12 @@ export default function MilestonesClient({
                             </SelectContent>
                           </Select>
                         ) : (
-                          <div
-                            className={cn(
-                              "px-2 !h-7 rounded-md border text-[9px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5",
-                              currentConfig.badgeClass
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "w-1.5 h-1.5 rounded-full",
-                                currentConfig.dotClass
-                              )}
-                            />
+                          <div className={cn("px-2 !h-7 rounded-md border text-[9px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5", currentConfig.badgeClass)}>
+                            <span className={cn("w-1.5 h-1.5 rounded-full", currentConfig.dotClass)} />
                             {currentConfig.label}
                           </div>
                         )}
                       </div>
-
-                      
                     </div>
                   </div>
 
@@ -639,9 +600,7 @@ export default function MilestonesClient({
                         <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold flex items-center gap-1">
                           <DollarSign className="h-3 w-3" /> Amount
                         </span>
-                        <p className="text-sm font-bold text-zinc-200">
-                          ${milestone.amount?.toLocaleString() || "0"}
-                        </p>
+                        <p className="text-sm font-bold text-zinc-200">${milestone.amount?.toLocaleString() || "0"}</p>
                       </div>
 
                       <div className="h-6 w-px bg-zinc-800" />
@@ -650,11 +609,7 @@ export default function MilestonesClient({
                         <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold flex items-center gap-1">
                           <Calendar className="h-3 w-3" /> Due Date
                         </span>
-                        <p className="text-xs font-medium text-zinc-300">
-                          {milestone.dueDate
-                            ? format(new Date(milestone.dueDate), "MMM dd, yyyy")
-                            : "TBD"}
-                        </p>
+                        <p className="text-xs font-medium text-zinc-300">{milestone.dueDate ? format(new Date(milestone.dueDate), "MMM dd, yyyy") : "TBD"}</p>
                       </div>
 
                       <div className="h-6 w-px bg-zinc-800 hidden sm:block" />
@@ -663,24 +618,11 @@ export default function MilestonesClient({
                       <div className="space-y-1 w-24">
                         <div className="flex justify-between text-[10px] font-semibold text-zinc-400">
                           <span>Tasks</span>
-                          <span
-                            className={cn(
-                              progress === 100 ? "text-emerald-400" : "text-zinc-400"
-                            )}
-                          >
-                            {progress}%
-                          </span>
+                          <span className={cn(progress === 100 ? "text-emerald-400" : "text-zinc-400")}>{progress}%</span>
                         </div>
                         <div className="h-1.5 w-full bg-zinc-800/80 rounded-full overflow-hidden">
                           <div
-                            className={cn(
-                              "h-full transition-all duration-500 rounded-full",
-                              progress === 100
-                                ? "bg-emerald-500"
-                                : isInReview
-                                ? "bg-amber-500"
-                                : "bg-indigo-500"
-                            )}
+                            className={cn("h-full transition-all duration-500 rounded-full", progress === 100 ? "bg-emerald-500" : isInReview ? "bg-amber-500" : "bg-indigo-500")}
                             style={{ width: `${progress}%` }}
                           />
                         </div>
@@ -705,11 +647,7 @@ export default function MilestonesClient({
                           <MessageSquare className="h-3.5 w-3.5 text-zinc-400" />
                           {milestone.messages.length}
                         </span>
-                        {isExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
-                        )}
+                        {isExpanded ? <ChevronUp className="h-3.5 w-3.5 text-zinc-400" /> : <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />}
                       </Button>
 
                       {/* Owner milestone edit/delete menu */}
@@ -748,6 +686,87 @@ export default function MilestonesClient({
                       )}
                     </div>
                   </div>
+
+                  {/* Client-reported payment verification bar (Step 7) */}
+                  {(milestone as any).payments?.status === "CLIENT_REPORTED" && (
+                    <div className="px-5 py-3 col-span-2 bg-blue-500/5 border-t border-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-semibold border border-blue-500/30">Client Reported Payment</span>
+                        <span className="text-zinc-300">
+                          Ref: <span className="font-mono text-white">{(milestone as any).payments?.gatewayPaymentId || "N/A"}</span>
+                        </span>
+                        {(milestone as any).payments?.receiptUrl && (
+                          <a
+                            href={(milestone as any).payments.receiptUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-400 hover:underline font-medium"
+                          >
+                            View Slip / Screenshot
+                          </a>
+                        )}
+                      </div>
+
+                      {userRole.isOwner && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {rejectingId === milestone.id ? (
+                            <>
+                              <input
+                                type="text"
+                                placeholder="Reason for rejection..."
+                                value={rejectReason}
+                                onChange={(e) => setRejectReason(e.target.value)}
+                                className="h-8 px-2.5 rounded-md bg-[#19191b] border border-zinc-700 text-xs text-white focus:outline-none focus:border-rose-500"
+                              />
+                              <Button
+                                size="sm"
+                                disabled={paymentVerifying[milestone.id]}
+                                onClick={() => handleVerifyPayment(milestone.id, "REJECTED", rejectReason)}
+                                className="h-8 bg-rose-600 hover:bg-rose-500 text-white text-xs"
+                              >
+                                Confirm Reject
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setRejectingId(null);
+                                  setRejectReason("");
+                                }}
+                                className="h-8 text-xs text-zinc-400"
+                              >
+                                Cancel
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                disabled={paymentVerifying[milestone.id]}
+                                onClick={() => handleVerifyPayment(milestone.id, "PAID")}
+                                className="h-8 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
+                              >
+                                {paymentVerifying[milestone.id] ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+                                Mark as Paid
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={paymentVerifying[milestone.id]}
+                                onClick={() => {
+                                  setRejectingId(milestone.id);
+                                  setRejectReason("");
+                                }}
+                                className="h-8 border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-semibold"
+                              >
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Expanded Details: Tasks & Discussions Tabs */}
@@ -760,32 +779,24 @@ export default function MilestonesClient({
                           onClick={() => setActiveTab(milestone.id, "tasks")}
                           className={cn(
                             "py-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2",
-                            currentTab === "tasks"
-                              ? "border-indigo-500 text-white"
-                              : "border-transparent text-zinc-400 hover:text-zinc-200"
+                            currentTab === "tasks" ? "border-indigo-500 text-white" : "border-transparent text-zinc-400 hover:text-zinc-200",
                           )}
                         >
                           <CheckSquare className="h-3.5 w-3.5" />
                           <span>Actionable Tasks</span>
-                          <span className="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[10px] text-zinc-400">
-                            {milestone.tasks.length}
-                          </span>
+                          <span className="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[10px] text-zinc-400">{milestone.tasks.length}</span>
                         </button>
 
                         <button
                           onClick={() => setActiveTab(milestone.id, "discussion")}
                           className={cn(
                             "py-3 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2",
-                            currentTab === "discussion"
-                              ? "border-indigo-500 text-white"
-                              : "border-transparent text-zinc-400 hover:text-zinc-200"
+                            currentTab === "discussion" ? "border-indigo-500 text-white" : "border-transparent text-zinc-400 hover:text-zinc-200",
                           )}
                         >
                           <MessageSquare className="h-3.5 w-3.5" />
                           <span>Discussion & Feedback</span>
-                          <span className="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[10px] text-zinc-400">
-                            {milestone.messages.length}
-                          </span>
+                          <span className="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[10px] text-zinc-400">{milestone.messages.length}</span>
                         </button>
                       </div>
 
@@ -890,9 +901,7 @@ export default function MilestonesClient({
                         ) : (
                           <div className="py-8 px-4 rounded-xl border border-dashed border-card text-center flex flex-col items-center justify-center space-y-2">
                             <CheckSquare className="h-8 w-8 text-zinc-600" />
-                            <p className="text-xs font-medium text-zinc-400">
-                              No tasks created for this milestone stage yet.
-                            </p>
+                            <p className="text-xs font-medium text-zinc-400">No tasks created for this milestone stage yet.</p>
                             {userRole.canManageTasks && (
                               <Button
                                 variant="outline"
@@ -916,19 +925,11 @@ export default function MilestonesClient({
                         {milestone.messages.length > 0 ? (
                           <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
                             {milestone.messages.map((message) => {
-                              const authorName =
-                                message.senderUser?.name ||
-                                message.senderClient?.name ||
-                                "Team Member";
-                              const authorAvatar =
-                                message.senderUser?.avatarUrl ||
-                                message.senderClient?.avatarUrl;
-                              const isOwnerAuthor =
-                                message.senderUser?.role === "OWNER";
+                              const authorName = message.senderUser?.name || message.senderClient?.name || "Team Member";
+                              const authorAvatar = message.senderUser?.avatarUrl || message.senderClient?.avatarUrl;
+                              const isOwnerAuthor = message.senderUser?.role === "OWNER";
                               const isClientAuthor = !!message.senderClientId;
-                              const canDeleteMsg =
-                                userRole.isOwner ||
-                                message.senderUserId === currentUserId;
+                              const canDeleteMsg = userRole.isOwner || message.senderUserId === currentUserId;
 
                               return (
                                 <div
@@ -951,23 +952,17 @@ export default function MilestonesClient({
                                   <div className="flex-1 space-y-1 min-w-0">
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="text-xs font-bold text-zinc-200">
-                                          {authorName}
-                                        </span>
+                                        <span className="text-xs font-bold text-zinc-200">{authorName}</span>
 
                                         {/* Author Role Badge */}
                                         {isOwnerAuthor ? (
-                                          <span className="px-1.5 py-0.2 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-bold uppercase tracking-wider">
-                                            Owner
-                                          </span>
+                                          <span className="px-1.5 py-0.2 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-bold uppercase tracking-wider">Owner</span>
                                         ) : isClientAuthor ? (
                                           <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[9px] font-bold uppercase tracking-wider">
                                             Client
                                           </span>
                                         ) : (
-                                          <span className="px-1.5 py-0.2 rounded bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[9px] font-bold uppercase tracking-wider">
-                                            Team
-                                          </span>
+                                          <span className="px-1.5 py-0.2 rounded bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[9px] font-bold uppercase tracking-wider">Team</span>
                                         )}
 
                                         <span className="text-[10px] text-zinc-500">
@@ -982,9 +977,7 @@ export default function MilestonesClient({
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          onClick={() =>
-                                            handleDeleteMessage(milestone.id, message.id)
-                                          }
+                                          onClick={() => handleDeleteMessage(milestone.id, message.id)}
                                           className="h-6 w-6 opacity-0 group-hover/msg:opacity-100 text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 rounded transition-opacity"
                                         >
                                           <Trash2 className="h-3 w-3" />
@@ -992,9 +985,7 @@ export default function MilestonesClient({
                                       )}
                                     </div>
 
-                                    <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap">
-                                      {message.content}
-                                    </p>
+                                    <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap">{message.content}</p>
                                   </div>
                                 </div>
                               );
@@ -1004,9 +995,7 @@ export default function MilestonesClient({
                           <div className="py-6 text-center text-zinc-500 text-xs flex flex-col items-center justify-center space-y-1">
                             <MessageSquare className="h-6 w-6 text-zinc-600 mb-1" />
                             <p>No discussion or comments yet on this milestone.</p>
-                            <p className="text-[11px] text-zinc-600">
-                              Post notes or deliverable feedback for team members and client visibility.
-                            </p>
+                            <p className="text-[11px] text-zinc-600">Post notes or deliverable feedback for team members and client visibility.</p>
                           </div>
                         )}
 
@@ -1033,25 +1022,16 @@ export default function MilestonesClient({
                             />
                             <Button
                               type="button"
-                              disabled={
-                                sendingMessage[milestone.id] ||
-                                !messageDrafts[milestone.id]?.trim()
-                              }
+                              disabled={sendingMessage[milestone.id] || !messageDrafts[milestone.id]?.trim()}
                               onClick={() => handleSendMessage(milestone.id)}
                               className="bg-indigo-600 hover:bg-indigo-700 text-white h-auto p-4 rounded-xl gap-1.5 self-end text-xs font-semibold"
                             >
-                              {sendingMessage[milestone.id] ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <Send className="h-3.5 w-3.5" />
-                              )}
+                              {sendingMessage[milestone.id] ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                               Send
                             </Button>
                           </div>
                         ) : (
-                          <p className="text-center text-[11px] text-zinc-500 italic">
-                            Posting comments is restricted to project team members.
-                          </p>
+                          <p className="text-center text-[11px] text-zinc-500 italic">Posting comments is restricted to project team members.</p>
                         )}
                       </div>
                     )}
@@ -1066,12 +1046,8 @@ export default function MilestonesClient({
             <div className="w-16 h-16 rounded-2xl bg-zinc-900 flex items-center justify-center mb-6 border border-dashboard-border/50">
               <Plus className="h-8 w-8 text-zinc-600" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">
-              No milestones created yet
-            </h3>
-            <p className="text-zinc-500 max-w-sm mb-8 text-sm">
-              Define project phases to track deliverables, break work down into actionable tasks, and manage client payments.
-            </p>
+            <h3 className="text-lg font-bold text-white mb-2">No milestones created yet</h3>
+            <p className="text-zinc-500 max-w-sm mb-8 text-sm">Define project phases to track deliverables, break work down into actionable tasks, and manage client payments.</p>
             {userRole.canManageMilestones && (
               <AddMilestoneButton
                 projectId={projectId}

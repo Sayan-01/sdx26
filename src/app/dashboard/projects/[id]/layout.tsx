@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { Settings, Users, CheckSquare, Milestone, FileBox, Activity, MoreVertical, ExternalLink, AlertCircle, Briefcase, Copy, Trash2, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,21 +11,21 @@ import { getProjectById } from "@server/projects";
 import UpdateStatus from "./_components/update-status";
 import { toast } from "sonner";
 
-export default function ProjectLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+export default function ProjectLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { id } = React.use(params);
+  const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
+    if (!id) return;
     const getProject = async () => {
       const project = await getProjectById(id);
       setProject(project.project);
-      console.log(project);
     };
     getProject();
-  }, []);
+  }, [id]);
 
   const tabs = [
     { label: "Overview", icon: <Activity className="h-4 w-4" />, href: `/dashboard/projects/${id}` },
@@ -38,7 +38,7 @@ export default function ProjectLayout({ children, params }: { children: React.Re
   ];
 
   return (
-    <div className="flex flex-col h-full space-y-6 animate-in fade-in duration-500 max-w-6xl mx-auto">
+    <div className="flex flex-col h-full space-y-6 animate-in fade-in duration-500 mx-auto">
       {/* Project Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mt-2">
         <div className="flex items-center gap-4">

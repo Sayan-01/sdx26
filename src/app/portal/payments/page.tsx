@@ -37,6 +37,7 @@ export default async function ClientPaymentsPage() {
     const payment = m.payments;
     return {
       id: payment?.id || m.id,
+      projectId: project.id,
       milestoneId: m.id,
       invoiceId: payment ? `INV-${payment.id.substring(0, 8).toUpperCase()}` : `EST-${m.id.substring(0, 8).toUpperCase()}`,
       title: m.title,
@@ -46,6 +47,9 @@ export default async function ClientPaymentsPage() {
       due: (!payment || payment.status !== "PAID") && m.dueDate ? "Due soon" : undefined,
       method: payment?.paymentMethod || undefined,
       invoiceUrl: payment?.invoiceUrl || undefined,
+      gatewayPaymentId: payment?.gatewayPaymentId || undefined,
+      receiptUrl: payment?.receiptUrl || undefined,
+      rejectionReason: payment?.rejectionReason || undefined,
     };
   });
 
