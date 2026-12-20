@@ -15,13 +15,7 @@ import { generateVerificationToken } from "@/utils/token";
 import { IsUserEmailExist, sendCodeThroughNodemailer } from "@/lib/queries";
 import { Button } from "../ui/button";
 import { ArrowRight, Layers, Loader2 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 const RegisterForm = () => {
   const [error, setError] = useState("");
@@ -31,7 +25,6 @@ const RegisterForm = () => {
   const [preOtp, setPreOtp] = useState("");
   const [expires, setExpires] = useState<Date | null>();
   const [code, setCode] = useState(false);
-
   const [step, setStep] = useState(1); // 1: User details, 2: Agency details
 
   const router = useRouter();
@@ -78,7 +71,11 @@ const RegisterForm = () => {
     setLoading(true); // Set loading to true
     const { username, email, password, otp } = values;
 
-    if (!username || !email || !password || !otp) return setError("Filled all details");
+    if (!username || !email || !password || !otp) {
+      setError("Filled all details");
+      setLoading(false);
+      return;
+    }
     if (email !== preEmail) return setError("Email does not match");
     if (otp !== preOtp) return setError("OTP does not match");
     else {
