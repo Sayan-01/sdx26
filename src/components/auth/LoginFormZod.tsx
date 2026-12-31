@@ -52,7 +52,6 @@ const LoginForm = () => {
         if (res.ok) {
           setSuccess(data.message);
           setLoading(false);
-          router.refresh();
           if (callbackUrl) {
             router.push(callbackUrl);
           } else {
@@ -108,7 +107,7 @@ const LoginForm = () => {
           </Field>
         </FieldGroup>
         <div className={`mb-4 ${error ? "text-red-500 text-[0.8rem] font-medium" : " text-emerald-500 text-[0.8rem] font-medium"} `}>{error ? error : success}</div>
-        <Button
+        <Button type="submit"
           className="bg-[#bebebe] border-x relative group/btn block w-full text-black rounded-[8px] h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] py-0 text-base"
           disabled={loading}
         >

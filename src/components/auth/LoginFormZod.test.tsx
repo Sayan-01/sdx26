@@ -107,7 +107,6 @@ describe("LoginFormZod", () => {
         }),
       });
       expect(screen.getByText("Login successful")).toBeInTheDocument();
-      expect(mockRefresh).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith("/dashboard");
     });
   });
