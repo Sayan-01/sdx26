@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "src/generated/**",
+    "e2e/**",
+    "playwright.config.ts",
+    "jest.config.ts",
+    "jest.setup.ts",
   ]),
 ]);
 

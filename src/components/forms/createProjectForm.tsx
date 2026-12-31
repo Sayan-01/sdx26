@@ -165,7 +165,7 @@ export default function CreateProjectForm() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-5 gap-10">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid grid-cols-1 lg:grid-cols-5 gap-10">
         <div className="lg:col-span-3 space-y-8">
           <Card className="bg-[#19191b] border-dashboard-border shadow-2xl shadow-black/20 overflow-hidden group">
             <div className="absolute top-0 left-0 w-full h-[2px] bg-linear-to-r from-transparent via-indigo-500/50 to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity" />
@@ -206,7 +206,7 @@ export default function CreateProjectForm() {
           </Card>
 
           <Card className="bg-[#19191b] border-dashboard-border shadow-2xl shadow-black/20 overflow-hidden group">
-            <div className="absolute top-0 left-0 w-full h-[2px] bg-linear-to-r from-transparent via-blue-500/50 to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity" />
+            <div className="absolute top-0 left-0 w-full h-0.5 bg-linear-to-r from-transparent via-blue-500/50 to-transparent opacity-0 group-focus-within:opacity-100 transition-opacity" />
             <CardContent className="p-8 space-y-8">
               <div className="space-y-6">
                  <div className="flex items-center gap-3">
